@@ -273,3 +273,338 @@ void apply(int p,int L,int R,int x){
 <!-- 这里可以链接一个cpp文件 -->
 
 [Segment Tree](Segment_Tree.cpp)
+
+<!-- 这里可以让他们休息一会 -->
+
+# 线段树能够存储的信息
+
+线段树可以对非常多种类的信息实现高效的查询和修改，但是具体哪些信息才能使用线段树存储呢？
+
+在正确性上，一种信息需要由线段树维护通常需要要求其有以下性质：
+
+- 设信息集合为 $S$，而其左右子区间的合并运算为 $\oplus$ ，我们需要运算满足结合律，即
+
+$$
+(a\oplus b) \oplus c=a\oplus (b\oplus c)
+$$
+
+不需要满足：
+- 交换律
+- 可减性（逆元）
+
+另外如果还需要支持区间修改，需要满足：
+- 标记作用对信息合并满足分配律，即
+
+$$
+f(a\oplus b)=f(a)\oplus f(b)
+$$
+
+直观地说，即满足对于一个节点打标记修改相当于对它的两个子节点修改之后合并
+
+也就是说，简单的线段树实现能够支持维护以下数据：
+| 维护的区间值 | 支持的区间修改 | 懒标记更新方式与注意点 |
+| :--- | :--- | :--- |
+| 区间和 | 区间加、区间赋值、区间乘加（`ax + b`） | 区间加时 `sum += tag * len`；乘加需规定先乘后加的优先级，以及给懒标记也乘 |
+| 区间最值 | 区间加、区间赋值、区间乘（正数） | 乘负数会导致最大、最小值互换，通常只维护非负乘法 |
+| 区间异或和 | 区间赋值、区间异或 | 区间异或 `v` 时，仅当区间长度为奇数才需更新节点值 `val ^= v` |
+|区间 $\gcd , \operatorname{lcm}$|不是很好支持|无|
+| 0/1 序列连续段 | 区间反转（`0/1` 互换）、区间赋值 | 反转需同时维护 `0` 和 `1` 两套连续段长度，标记下传时交换 |
+| 最大子段和 | 区间赋值 | 赋值为正数时最大子段和为 `v * len`，为负数时为 `v` |
+
+# 动态开点
+
+在线段树的基础上，我们发现，如果 $n$ 非常大（比如 $10^9$ ）但是 $q$ 没有那么大（比如 $5 \cdot 10^5$ ），我们就没法开线段树了，因为线段树需要开 $O(n)$ 的空间
+
+但是我们注意到，对于线段树的任意操作只会访问到 $O(\log n)$ 个节点，所以我们可以只把需要用的节点开出来，具体操作就是，如果我们进入到一个新的节点，但这个节点没有初始化，我们就初始化它，否则就正常访问即可
+
+由于按照复杂度计算，我们访问的节点数量会到达 $O(q\log n)$ 数量级，乘上一个常数，我们一般开 $q*50$ 个点，具体题目具体分析，在使用动态开点线段树时，由于空间常数非常大，请注意空间限制
+
+问题：实现一个数据结构，支持：
+
+- ADD pos x  $(1\le pos , x \le 10^9)$ 给数组中 $pos$ 位置加上 $x$
+- QUERY L R  $(1\le L \le R \le 10^9)$ 查询数组中 $[L,R]$ 的和
+
+数组初值全为0
+
+```cpp
+const int M=5e5+5;
+class{
+    public:
+    int root,tot;
+    int v[M*50],ls[M*50],rs[M*50];
+    void init(){
+        root=tot=0;
+    }
+    void pushup(int p){
+        v[p]=v[ls[p]]+v[rs[p]];
+        //由于v[0]=0
+        //所以访问到未访问过的点并不会导致问题
+    }
+    void query(int &p,int L,int R,int ql,int qr){//注意这里传的节点编号p是引用
+        if(!p) p=++tot;//基本上只要加这一行就行了，非常简单
+        if(L>=ql&&R<=qr){
+            return v[p];
+        }
+        int mid=(L+R)>>1;
+        if(mid<ql) return query(rs[p],mid+1,R,ql,qr);
+        else if(mid>=qr) return query(ls[p],L,mid,ql,qr);
+        else return query(ls[p],L,mid,ql,qr)+query(rs[p],mid+1,R,ql,qr);
+        pushup(p);
+    }
+    void modify(int p,int L,int R,int pos,int x){
+        //modify实现，类似query
+    }
+}T;
+```
+
+# 可持久化
+
+我们使用动态开点线段树，实现了单点修改和区间查询，现在，如果我们的问题改为：
+
+先进行 $n$ 次单点修改 $(1\le n \le 10^5)$ 
+- ADD pos val $(1\le pos,val \le 10^9)$
+
+然后有 $q$ 次查询 $(1\le q \le 10^5)$
+- QUERY l r L R  $(1\le l \le r \le n , 1\le L \le L \le 10^9)$
+- 查询只进行第 $l$ 到第 $r$ 次单点修改操作之后，数组中区间 $L$ 到 $R$ 的和
+
+应该怎么写呢？
+
+一个朴素的想法是，我们构建 $n+1$ 颗线段树，第 $0$ 颗是空线段树，对于第 $i$ 颗线段树 $T_i$，进行 $[1,i]$ 的所有插入操作，然后我们如果要查询 QUERY l r L R，我们只需要返回
+
+$T_r.query(L,R)-T_{l-1}.query(L,R)$
+
+其实也就是一个前缀和，就可以了
+
+~~但是这样写会被队友打死~~
+
+我们发现，在进行一次单点修改操作之后，线段树上只会更改 $\log V$ 个点（ $V$ 表示值域的最大值）  
+那么我们能不能想一种办法，每一次修改只在原有线段树的基础上新建一条新链，旧的节点就复用原有的信息呢？
+
+有的兄弟有的，这就是主席树的原理
+
+我们给每一个单点修改操作一个独立的根节点，这样，我们就有了 $q$ 个根节点，在第 $i$ 次单点修改操作中，我们同时使用两个根节点 $rt_i$ 和 $rt_{i-1}$ 向下递归
+
+在递归到叶子之前，我们每一次只需要走向左右儿子的其中一个，假设我们走向右儿子，那么我们直接**复用**之前的左儿子，将当前 $rt_i$ 的左儿子设置为 $rt_{i-1}$ 的左儿子，然后让 $rt_i$ 和 $rt_{i-1}$ 都向右儿子走，递归直到叶子即可
+
+```cpp
+//M=5e5+5;
+int rt[M];
+void modify(int rt1,int &rt2,int L,int R,int pos,int x){
+    if(!rt2) rt2=++tot;
+    v[rt2]=v[rt1];
+    if(L==R){
+        v[rt2]+=x;
+        return;
+    }
+    int mid=(L+R)>>1;
+    if(pos<=mid){
+        rs[rt2]=rs[rt1];
+        modify(ls[rt1],ls[rt2],L,mid,pos,x);
+    }else{
+        ls[rt2]=ls[rt1];
+        modify(rs[rt1],rs[rt2],mid+1,R,pos,x);
+    }
+    pushup(rt2);
+}
+
+//调用类似这样
+T.modify(T.rt[i-1],T.rt[i],1,1e9,pos,x);
+```
+
+<!-- 我一直认为可以将主席树的节点渲染出一个3d的图像，使用对于节点使用不同的颜色以及不同层级高度来表示不同的根，待会让ai尝试做这件事-->
+
+查询就类似之前前缀和的思想
+
+```cpp
+int query(int rt1,int rt2,int L,int R,int ql,int qr){
+    if(L>=ql&&R<=qr){
+        return v[rt2]-v[rt1];
+    }
+    int mid=(L+R)>>1;
+    if(mid<ql) return query(rs[rt1],rs[rt2],mid+1,R,ql,qr);
+    else if(mid>=qr) return query(ls[rt1],ls[rt2],L,mid,ql,qr);
+    else return query(ls[rt1],ls[rt2],L,mid,ql,qr)+query(rs[rt1],rs[rt2],mid+1,R,ql,qr);
+}
+
+T.query(T.rt[l-1],T.rt[r],1,1e9,L,R)
+```
+
+[Persistent Segment Tree](Persistent_Segment_Tree.cpp)  
+这就是可持久化线段树，我们通常叫它主席树，我们也可以认为它是一个可持久化数组  
+可持久化线段树的一个经典模板题是可以用于解决数组区间第 $k$ 小的查询，更具体地说是：
+
+- query(L,R,k) $1\le L\le R\le n \le 10^5,1\le k \le len=(R-L+1)$
+
+留给大家课后思考
+
+另外，主席树的适用范围只有可以做前缀和/差分的数据
+
+同时，可持久化家族还有很多别的数据结构
+
+![alt text](image-1.png)
+
+但是我们注意到一件事，普通的主席树只能支持单点修改和区间查询，因为不能在主席树上 pushdown ，会打乱其他的版本上的信息
+
+如果我们想要让它支持区间修改，我们就需要用到标记永久化
+
+# 标记永久化
+
+标记永久化，顾名思义就是，我们的懒标记永远不会pushdown，一旦打上就永远留在这个节点上面，同时我们也不需要pushup
+
+## 使用标记永久化支持对主席树的区间修改和单点查询
+
+使用标记永久化支持区间修改和单点查询非常简单，递归部分和普通动态开点线段树几乎完全一样
+
+但是当前区间被完全包含的时候，我们直接把这个懒标记永久留在当前节点上，然后单点查询的时候，我们依次加上整个路径上节点上的标记值就可以了
+
+<!-- 这里最好也放一个演示图 -->
+
+```cpp
+void modify(int rt1,int &rt2,int L,int R,int ql,int qr,int x){
+    if(!rt2) rt2=++tot;
+    v[rt2]=v[rt1];
+    if(L>=ql&&R<=qr){
+        v[rt2]+=x;
+        return;
+    }
+    //和之前一样，不赘述
+}
+
+int query(int rt1,int rt2,int L,int R,int pos){
+    if(L==R){
+        return v[rt2]-v[rt1];
+    }
+    int mid=(L+R)>>1;
+    if(pos<=mid) return v[rt2]-v[rt1]+query(ls[rt1],ls[rt2],L,mid,ql,qr,pos);
+    else return v[rt2]-v[rt1]+query(rs[rt1],rs[rt2],mid+1,R,ql,qr,pos);
+}
+```
+
+## 可以做的更好吗？
+
+注意到，使用标记永久化我们可以做的更好，可以让主席树支持~~满血版~~区间修改和区间查询
+
+我们现在需要一个`val`数组和一个`tag`数组，`val`表示这个节点的总和，`tag`表示的是这个节点被打上的标记的总和
+
+### 修改
+
+在我们向下递归的时候，如果当前节点不被 $[ql,qr]$ 包含，则必定是相交，交集长度为 $len=\min(R,qr)-\max(L,ql)+1$ ，我们给当前节点的 $val$ 加上 $len*x$
+
+如果当前节点已经被 $[ql,qr]$ 包含，我们就给 $tag$ 加上 $x$
+
+```cpp
+void modify(int rt1,int &rt2,int L,int R,int ql,int qr,int x){
+    rt2=++tot;
+    v[rt2]=v[rt1],ls[rt2]=ls[rt1],rs[rt2]=rs[rt1],tag[rt2]=tag[rt1];
+    int len=min(R,qr)-max(L,ql)+1;
+    v[rt2]+=len*x;
+    if(L>=ql&&R<=qr){
+        tag[rt2]+=x;
+        return;
+    }
+    int mid=(L+R)>>1;
+    if(mid<ql) modify(rs[rt1],rs[rt2],mid+1,R,ql,qr,x);
+    else if(mid>=qr) modify(ls[rt1],ls[rt2],L,mid,ql,qr,x);
+    else modify(ls[rt1],ls[rt2],L,mid,ql,qr,x),modify(rs[rt1],rs[rt2],mid+1,R,ql,qr,x);
+}
+```
+
+### 查询
+
+查询类似，我们在递归的时候，沿路加上所有 $tag*len$ ，如果当前节点完全被包含则返回 $val$
+
+```cpp
+int query(int rt1,int rt2,int L,int R,int ql,int qr){
+    if(L>=ql&&R<=qr){
+        return v[rt2]-v[rt1];
+    }
+    int len=min(R,qr)-max(L,ql)+1;
+    int res=len*(tag[rt2]-tag[rt1]);
+    int mid=(L+R)>>1;
+    if(mid<ql) return res+query(rs[rt1],rs[rt2],mid+1,R,ql,qr);
+    else if(mid>=qr) return res+query(ls[rt1],ls[rt2],L,mid,ql,qr);
+    else return res+query(ls[rt1],ls[rt1],L,mid,ql,qr)+query(rs[rt1],rs[rt2],mid+1,R,ql,qr);
+}
+```
+
+这样我们就实现了完美的主席树，支持区间修改与区间查询
+
+# 树套树
+
+有时候我们需要维护二维信息，具体来说，是这样的查询：
+
+- QUERY x1 x2 y1 y2 ：查询 $x1\le x\le x2\le n,y1\le y\le y2\le m$ 这个范围内所有点的权值和
+
+我们可以使用树套树在 $O(\log n\log m)$ 时间内解决这样的查询
+
+树套树其实很简单，就是建立一颗普通线段树，它的每一个节点都是一颗动态开点线段树，所有节点共享一个公共的节点池
+
+如果我们使用标记永久化，同样可以让树套树也支持区间修改和区间查询，区别于对于主席树我们开的两个数组 `val` 和 `tag` ，这里我们对于每一个节点开两颗动态开点线段树，分别是 `val` 树和 `tag` 树，内层树每个节点也各自有一个 `val` 和 `tag` 值，这样相当于对内外层分别做了一个标记永久化
+
+## 修改
+
+树套树的结构其实相当简单，就是外层线段树的区间表示第一维的区间，而内层线段树的区间表示第二维区间
+
+那么如何修改？我们先在外层树上递归，和之前的操作类似，如果当前区间和 $[ql,qr]$ 相交，相交长度为 $len$ ，那么我们就对于当前节点的内层 $sum$ 树进行修改，将区间，如果被包含则对于内层 $tag$ 树进行修改并且返回
+
+```cpp
+const int M=1e5+5;
+int v_rt[M<<2],tag_rt[M<<2];
+int v[M*150],tag[M*150],ls[M*150],rs[M*150];//空间开销非常巨大
+void modify_in(int &p,int L,int R,int ql2,int qr2,int x){
+    if(!p) p=++tot;
+    int len=min(R,qr2)-max(L,ql2)+1;
+    v[p]+=x*len;
+    if(L>=ql2&&R<=qr2){
+        tag[p]+=x;
+        return;
+    }
+    int mid=(L+R)>>1;
+    if(mid<ql2) modify_in(rs[p],mid+1,R,ql2,qr2,x);
+    else if(mid>=qr2) modify_in(ls[p],L,mid,ql2,qr2,x);
+    else modify_in(ls[p],L,mid,ql2,qr2,x),modify_in(rs[p],mid+1,R,ql2,qr2,x);
+}
+void modify(int p,int L,int R,int ql1,int qr1,int ql2,int qr2,int x){
+    int len=min(R,qr1)-max(L,ql1)+1;
+    modify_in(v_rt[p],1,m,ql2,qr2,x*len);
+    if(L>=ql1&&R<=qr1){
+        modify_in(tag_rt[p],1,m,ql2,qr2,x);
+        return;
+    }
+    int mid=(L+R)>>1;
+    if(mid<ql1) modify(p<<1|1,mid+1,R,ql1,qr1,ql2,qr2,x);
+    else if(mid>=qr1) modify(p<<1,L,mid,ql1,qr1,ql2,qr2,x);
+    else modify(p<<1,L,mid,ql1,qr1,ql2,qr2,x),modify(p<<1|1,mid+1,R,ql1,qr1,ql2,qr2,x);
+}
+
+```
+
+## 查询
+
+查询完全类似，不多赘述
+
+```cpp
+int query_in(int p,int L,int R,int ql2,int qr2){
+    if(L>=ql2&&R<=qr2){
+        return v[p];
+    }
+    int len=min(R,qr2)-max(L,ql2)+1;
+    int res=len*tag[p];
+    int mid=(L+R)>>1;
+    if(mid<ql2) return res+query_in(rs[p],mid+1,R,ql2,qr2);
+    else if(mid>=qr2) return res+query_in(ls[p],L,mid,ql2,qr2);
+    else return res+query_in(ls[p],L,mid,ql2,qr2)+query_in(rs[p],mid+1,R,ql2,qr2);
+}
+int query(int p,int L,int R,int ql1,int qr1,int ql2,int qr2){
+    if(L>=ql1&&R<=qr1){
+        return query_in(v_rt[p],1,m,ql2,qr2);
+    }
+    int len=min(R,qr1)-max(L,ql1)+1;
+    int res=len*query_in(tag_rt[p],1,m,ql2,qr2);
+    int mid=(L+R)>>1;
+    if(mid<ql1) return res+query(p<<1|1,mid+1,R,ql1,qr1,ql2,qr2);
+    else if(mid>=qr1) return res+query(p<<1,L,mid,ql1,qr1,ql2,qr2);
+    else return res+query(p<<1,L,mid,ql1,qr1,ql2,qr2)+query(p<<1|1,mid+1,R,ql1,qr1,ql2,qr2);
+}
+```
