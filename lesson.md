@@ -649,6 +649,64 @@ int query(int p,int L,int R,int ql1,int qr1,int ql2,int qr2){
 
 区间修改一共会递归到 $\log V$ 个节点，每一个节点递归下传懒标记又是类似单点修改的 $\log V$ 复杂度，所以插入复杂度为 $\log^2 V$
 
+代码是查询最大值的版本，而非最大值的线段编号
+
+```cpp
+struct func{
+    int a,b;
+    int val(int x){
+        return x*a+b;
+    }
+};
+int vis[M<<2];
+func lazy[M<<2];
+void update(int p,int L,int R,func f){
+    if(!vis[p]){
+        vis[p]=1;
+        lazy[p]=f;
+        return;
+    }
+    int mid=(L+R)>>1;
+    func g=lazy[p];
+    if(f.val(mid)>g.val(mid)) swap(f,g);
+    if(L==R) return;
+    if(f.val(L)>g.val(L)) update(p<<1,L,mid,f);
+    if(f.val(R)>g.val(R)) update(p<<1|1,mid+1,R,f);
+    lazy[p]=g;
+}
+void modify(int p,int L,int R,int ql,int qr,func x){
+    if(L>=ql&&R<=qr){
+        if(vis[p]){
+            update(p,L,R,x);
+        }else{
+            vis[p]=1;
+            lazy[p]=x;
+        }
+        return;
+    }
+    int mid=(L+R)>>1;
+    if(mid<ql) modify(p<<1|1,mid+1,R,ql,qr,x);
+    else if(mid>=qr) modify(p<<1,L,mid,ql,qr,x);
+    else modify(p<<1,L,mid,ql,qr,x),modify(p<<1|1,mid+1,R,ql,qr,x);
+}
+```
+
 ## 查询
 
 我们按照线段树的单点查询方式递归查询，对于访问到的每一个点，都查询其懒标记记录的线段在查询的点 $k$ 处的值，将这些值取最大值即可，复杂度 $O(\log V)$
+
+## 代码
+
+代码是查询最大值的版本
+
+```cpp
+int query(int p,int L,int R,int pos){
+    int res=vis[p]?lazy[p].val(pos):-inf;
+    if(L==R){
+        return res;
+    }
+    int mid=(L+R)>>1;
+    if(pos<=mid) return max(res,query(p<<1,L,mid,pos));
+    else return max(res,query(p<<1|1,mid+1,R,pos));
+}
+```
