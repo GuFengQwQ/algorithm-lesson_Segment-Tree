@@ -5,18 +5,14 @@ import asyncio
 import json
 import os
 import re
-import struct
 import subprocess
 import sys
-import tempfile
 from contextlib import contextmanager
 from html import escape
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
-from urllib.error import URLError
-from urllib.parse import parse_qs, unquote, urlencode, urljoin, urlsplit
-from urllib.request import urlopen
+from urllib.parse import parse_qs, unquote, urlencode, urlsplit
 
 from playwright.async_api import async_playwright, expect
 
@@ -29,29 +25,22 @@ MOUNT = "/blog/segtree/visualizers/"
 VISUALIZER_HOST = "segtree-viz.test"
 BLOG_HOST = "segtree-blog.test"
 BLOG_PAGES = (
-    ("editorial", "06-persistent-3d", {"embed": 1}, "embed-06-editorial", "版本如何共享节点"),
+    ("editorial", "06-persistent-3d", {"embed": 1, "step": 32}, "embed-06-editorial", "版本如何共享节点"),
     ("manim", "08-tree-of-trees", {"embed": 1, "step": 30}, "embed-08-manim", "二维更新如何进入两棵内层树"),
     ("editorial", "04-lazy-range", {"embed": 1, "preset": 0, "step": 9}, "embed-04-editorial", "什么时候下传懒标记"),
 )
+# Screenshot step, custom input, operations, expected final result.
 CASES = {
-    "00-intro": ("2, 4 -1, 3 6", "ADD 4 -2\nQ 2 5\nRANGE 1 5 3\nQ 1 5", 27,
-                 r"重算|路径|修改|ADD"),
-    "01-build": ("7, -3 2, 8, 1, 5", "", 20, r"pushup|汇总|回溯"),
-    "02-point-ops": ("9, -4 2, 8, 1", "Q 2\nADD 2 9\nQ 2", 5, r"pushup|回溯"),
-    "03-range-query": ("9, -4 2, 8, 1", "Q 1 1\nQ 2 5\nQ 1 5", 16,
-                       r"覆盖|返回|合并"),
-    "04-lazy-range": ("9, -4 2, 8, 1", "RANGE 1 5 3\nRANGE 2 4 -5\nADD 3 6\nQ 2 4\nQ 1 5", 22,
-                      r"pushdown|下传"),
-    "05-dynamic-sparse": ("1000000000", "Q 1 7\nADD 987654321 -4\nADD 1 9\nQ 1 1000000000", 5,
-                          r"分配|开点"),
-    "06-persistent-3d": ("8", "ADD 2 4\nADD 8 6\nADD 1 5\nQ 2 3 1 8", 11,
-                         r"差分|复用|复制"),
-    "07-permanent-tag": ("full 8", "RANGE 1 8 2\nRANGE 2 7 3\nRANGE 4 8 -1\nQ 3 5", 13,
-                         r"计算交集长度与贡献"),
-    "08-tree-of-trees": ("4x4", "RECT 1 4 1 4 2\nRECT 2 3 2 4 -3\nQRECT 1 4 1 4\nQRECT 2 4 3 4", 0,
-                         r"更新内层 val 树"),
-    "09-lichao": ("10", "INS 1 10 2 -3\nINS 2 9 -1 10\nINS 10 10 0 30\nQ 8\nQ 10\nQ 2", 8,
-                  r"反超|换|中点|比较"),
+    "00-intro": (8, "2, 4 -1, 3 6", "ADD 4 -2\nQ 2 5", 10),
+    "01-build": (12, "7, -3 2, 8, 1, 5", "", 20),
+    "02-point-ops": (11, "9, -4 2, 8, 1", "Q 2\nADD 2 9\nQ 2", 5),
+    "03-range-query": (8, "9, -4 2, 8, 1", "Q 1 1\nQ 2 5", 7),
+    "04-lazy-range": (7, "9, -4 2, 8, 1", "RANGE 1 5 3\nRANGE 2 4 -5\nQ 2 4", 0),
+    "05-dynamic-sparse": (19, "1000000000", "Q 1 7\nADD 987654321 -4\nADD 1 9\nQ 1 1000000000", 5),
+    "06-persistent-3d": (32, "8", "ADD 2 4\nADD 8 6\nADD 1 5\nQ 2 3 1 8", 11),
+    "07-permanent-tag": (8, "full 8", "RANGE 1 8 2\nRANGE 2 7 3\nRANGE 4 8 -1\nQ 3 5", 13),
+    "08-tree-of-trees": (30, "4x4", "RECT 1 4 1 4 2\nRECT 2 3 2 4 -3\nQRECT 1 4 1 4", 14),
+    "09-lichao": (5, "10", "INS 1 10 2 -3\nINS 2 9 -1 10\nQ 8", 13),
 }
 
 
@@ -64,7 +53,7 @@ def blog_html(url, title):
       main {{ max-width:860px; margin:27px auto 0 }} header {{ display:flex; justify-content:space-between;
         padding:0 0 8px; border-bottom:1px solid #e5e7eb; color:#4b5563; font-size:12px }}
       h1 {{ font-size:30px; margin:13px 0 4px; letter-spacing:-.025em }} p {{ margin:0 0 12px; color:#4b5563 }}
-      iframe {{ display:block; border:1px solid #e5e7eb; border-radius:5px; box-sizing:content-box }}
+      iframe {{ display:block; border:1px solid #e5e7eb; box-sizing:content-box }}
       @media(max-width:900px) {{ main {{ margin-inline:16px }} }}
     </style><main><header><strong>算法笔记</strong><span>数据结构 / 线段树</span></header>
     <h1>{escape(title)}</h1><p>在下面的演示中逐步查看每次操作。</p>
@@ -146,15 +135,9 @@ def monitor(page, *allowed_origins):
         if entry.type == "error" or re.search(r"\bCORS\b|access-control-allow|cross-origin request", entry.text, re.I):
             errors.append(f"console {entry.type}: {entry.text}")
 
-    def failed(request):
-        # Chromium cancels a pending media read when a step replaces its video.
-        if request.resource_type == "media" and request.failure == "net::ERR_ABORTED":
-            return
-        errors.append(f"{request.url}: {request.failure}")
-
     page.on("console", message)
     page.on("pageerror", lambda error: errors.append(f"pageerror: {error}"))
-    page.on("requestfailed", failed)
+    page.on("requestfailed", lambda request: errors.append(f"{request.url}: {request.failure}"))
     page.on("request", lambda request: errors.append(f"network request: {request.url}")
             if request.url.startswith(("http://", "https://")) and
             not any(request.url.startswith(origin.rstrip("/") + "/") for origin in allowed_origins) else None)
@@ -163,774 +146,425 @@ def monitor(page, *allowed_origins):
     return errors
 
 
-async def expect_step(page, position):
-    await expect(page.locator("#step-count")).to_have_text(re.compile(rf"^\s*{position}\s*/\s*\d+\s*$"))
-
 
 async def read_step(page):
-    match = re.fullmatch(r"\s*(\d+)\s*/\s*(\d+)\s*", await page.locator("#step-count").inner_text())
-    assert match, "step counter should be current / total"
-    return tuple(map(int, match.groups()))
+    return tuple(map(int, (await page.locator("#step-count").inner_text()).split("/")))
 
 
-async def seek(page, index):
-    await page.locator("#progress").evaluate("""(element, index) => {
-        element.value = index;
-        element.dispatchEvent(new Event('input', { bubbles: true }));
-        element.dispatchEvent(new Event('change', { bubbles: true }));
-    }""", index)
-    await expect_step(page, index + 1)
+async def seek(page, position):
+    await page.locator("#progress").evaluate("""(element, position) => {
+      element.value = position - 1;
+      element.dispatchEvent(new Event('input', {bubbles:true}));
+    }""", position)
+    assert (await read_step(page))[0] == position
 
 
-async def video_ready(page, origin="file:///"):
-    await expect(page.locator("#video")).to_be_visible()
-    await page.wait_for_function("""() => {
-        const video = document.querySelector('#video');
-        return video.readyState >= 2 && video.videoWidth === 960 && video.videoHeight === 540;
-    }""", timeout=10000)
-    assert (await page.locator("#video").evaluate("video => video.currentSrc")).startswith(origin), page.url
+async def settle(page):
+    await page.wait_for_timeout(520)
 
 
-async def settle_video(page):
-    await page.locator("#video").evaluate("""async video => {
-        video.pause();
-        const time = Math.max(0, video.duration - 1 / 48);
-        if (Math.abs(time - video.currentTime) > .001) {
-            const settled = new Promise(resolve => video.addEventListener('seeked', resolve, {once: true}));
-            video.currentTime = time;
-            await settled;
-        }
-        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-    }""")
+async def layout(page, embed=False, index=False):
+    result = await page.evaluate("""({embed,index}) => {
+      const outside = rect => rect.width < 1 || rect.height < 1 || rect.left < -1 ||
+        rect.right > innerWidth + 1 || rect.top < -1 || (!index && rect.bottom > innerHeight + 1);
+      const selectors = index ? ['.portal-heading','.module-list'] :
+        ['.stage','canvas','.formula','.transport',embed ? '.embed-bar' : '.top'];
+      return {
+        overflow:document.documentElement.scrollWidth > innerWidth ||
+          (!index && document.documentElement.scrollHeight > innerHeight),
+        outside:selectors.filter(s => outside(document.querySelector(s).getBoundingClientRect())),
+        media:document.querySelectorAll('video,svg').length,
+        canvas:document.querySelectorAll('canvas').length,
+        backing:index || [...document.querySelectorAll('canvas')].every(c =>
+          c.width === Math.round(c.clientWidth*devicePixelRatio) && c.height === Math.round(c.clientHeight*devicePixelRatio)),
+        base:getComputedStyle(document.body).backgroundColor,
+      };
+    }""", {"embed": embed, "index": index})
+    assert not result["overflow"] and not result["outside"], result
+    assert result["media"] == 0 and result["canvas"] == (0 if index else 1) and result["backing"], result
+    return result["base"]
 
 
-async def visible_layout(page, selectors):
-    failures = await page.evaluate("""selectors => {
-        const failures = [];
-        if (document.documentElement.scrollWidth > innerWidth) failures.push('horizontal page overflow');
-        const seen = [];
-        for (const selector of selectors) {
-            const element = document.querySelector(selector);
-            if (!element) { failures.push('missing ' + selector); continue; }
-            const rect = element.getBoundingClientRect();
-            if (rect.width < 1 || rect.height < 1 || rect.x < -1 || rect.right > innerWidth + 1 ||
-                rect.y < -1 || rect.bottom > innerHeight + 1) {
-                failures.push(`${selector} outside ${innerWidth}x${innerHeight}: ${JSON.stringify(rect.toJSON())}`);
+async def sample_frames(page, motion):
+    result = await page.locator("canvas").evaluate("""async (canvas, motion) => {
+      const probe = document.createElement('canvas');
+      probe.width = 256; probe.height = 144;
+      const ctx = probe.getContext('2d',{willReadFrequently:true});
+      const firstSize = [canvas.width, canvas.height];
+      let resizes = 0;
+      const observer = new MutationObserver(records => { resizes += records.length; });
+      observer.observe(canvas,{attributes:true,attributeFilter:['width','height']});
+      const frames = [];
+      const collect = async (label,milliseconds) => {
+        const start = performance.now();
+        await new Promise(resolve => {
+          const sample = time => {
+            ctx.drawImage(canvas,0,0,probe.width,probe.height);
+            const {data} = ctx.getImageData(0,0,probe.width,probe.height);
+            let ink=0, energy=0, sum=0, hash=0;
+            for (let i=0;i<data.length;i+=4) {
+              const value = Math.max(data[i],data[i+1],data[i+2]);
+              if (value > (motion ? 51 : 60)) { ink++; energy += value; }
+              sum += data[i]+data[i+1]+data[i+2];
+              hash = Math.imul(hash,31)+data[i]*3+data[i+1]*5+data[i+2]*7|0;
             }
-            if (element.tagName === 'BUTTON' && element.scrollWidth > element.clientWidth + 1) {
-                failures.push('clipped button text: ' + selector);
-            }
-            for (const [name, other] of seen) {
-                const x = Math.min(rect.right, other.right) - Math.max(rect.x, other.x);
-                const y = Math.min(rect.bottom, other.bottom) - Math.max(rect.y, other.y);
-                if (x > 2 && y > 2) failures.push(`overlap: ${name} and ${selector}`);
-            }
-            seen.push([selector, rect]);
-        }
-        return failures;
-    }""", selectors)
-    assert not failures, f"{page.url}: {failures}"
+            frames.push({label,ink,energy,mean:sum/(data.length*.75),hash,
+              step:Number(document.querySelector('#progress').value)});
+            if (time-start < milliseconds) requestAnimationFrame(sample); else resolve();
+          };
+          requestAnimationFrame(sample);
+        });
+      };
+      await collect('baseline',40);
+      document.querySelector('#next').click();
+      await collect('step',520);
+      const speed = document.querySelector('#speed');
+      speed.value = '2';
+      speed.dispatchEvent(new Event('change',{bubbles:true}));
+      document.querySelector('#play').click();
+      await collect('auto',945);
+      if (document.querySelector('#play').getAttribute('aria-pressed') === 'true') document.querySelector('#play').click();
+      observer.disconnect();
+      return {frames,resizes,firstSize,lastSize:[canvas.width,canvas.height]};
+    }""", motion)
+    assert result["resizes"] == 0 and result["firstSize"] == result["lastSize"], result
+    frames = result["frames"]
+    baseline = frames[0]
+    min_ink = min(f["ink"] for f in frames)
+    min_energy = min(f["energy"] for f in frames)
+    min_mean = min(f["mean"] for f in frames)
+    step_hashes = len({f["hash"] for f in frames if f["label"] == "step"})
+    auto_hashes = len({f["hash"] for f in frames if f["label"] == "auto"})
+    auto_steps = sorted({f["step"] for f in frames if f["label"] == "auto"})
+    assert baseline["ink"] >= 18, baseline
+    assert len(frames) >= 24 and min_ink >= max(12,baseline["ink"]*.52), (len(frames),min_ink,baseline)
+    assert min_energy >= baseline["energy"]*.46, (min_energy,baseline)
+    background_mean = (17+17+27)/3 if motion else (30+30+46)/3
+    assert min_mean-background_mean >= (baseline["mean"]-background_mean)*.22, (min_mean,baseline)
+    assert step_hashes >= 3, ("manual advance visual samples",step_hashes)
+    assert len(auto_steps) >= 2 and auto_hashes >= 3, ("autoplay visual samples",auto_steps,auto_hashes)
+    return {
+        "animationFrames": len(frames), "backingResizes": result["resizes"],
+        "minInkPixels": min_ink,
+        "minRelativeInk": round(min_ink/baseline["ink"],3),
+        "minMeanRgb": round(min_mean,3),
+    }
 
 
-async def shot(page, name, directory=SHOTS):
-    target = directory / f"{name}.png"
-    await page.evaluate("document.fonts.ready")
-    await page.screenshot(path=target, animations="disabled", full_page=False)
-    with target.open("rb") as file:
-        header = file.read(24)
-    assert header[:8] == b"\x89PNG\r\n\x1a\n" and struct.unpack(">II", header[16:24]) == tuple(page.viewport_size.values())
-
-
-def verify_markdown():
-    guide = ROOT.parent / "CORRECTIONS_SUMMARY.md"
-    pairs = re.findall(r"\[!\[[^\]]+\]\((visualizers/screenshots/[^)]+)\)\]\((visualizers/[^)]+)\)",
-                       guide.read_text(encoding="utf-8"))
-    expected = {(f"visualizers/screenshots/{module}-{edition}.png", f"visualizers/{edition}/{module}.html")
-                for module in CASES for edition in ("editorial", "manim")}
-    assert len(pairs) == len(expected) and set(pairs) == expected, "Markdown image or target does not match its edition"
-    assert all((guide.parent / path).is_file() for pair in pairs for path in pair), "broken relative Markdown link"
-    return len(pairs)
-
-
-async def verify_index(page, errors, base):
-    await page.goto(urljoin(base, "index.html"), wait_until="load")
-    hrefs = await page.locator("a[href]").evaluate_all("links => links.map(link => link.href)")
-    expected = {urljoin(base, f"{variant}/{module}.html")
-                for module in CASES for variant in ("editorial", "manim")}
-    assert expected <= set(hrefs), f"missing module links: {expected - set(hrefs)}"
-    await visible_layout(page, ["h1", *[f".module-card:nth-child({i})" for i in range(1, 11)]])
-    if base.startswith("file:"):
-        await expect(page.locator("#lesson-link")).to_be_visible()
-        assert (ROOT.parent / "lesson.md").as_uri() in hrefs
-        await shot(page, "index")
-    else:
-        await expect(page.locator("#lesson-link")).to_be_hidden()
-    assert not errors, errors
-    return {"page": "index", "links": len(expected), "errors": 0}
-
-
-async def screenshot_step(page, module, preset):
-    if module == "08-tree-of-trees" and preset == 0:
-        await seek(page, 29)
-        return await page.locator("#step-title").inner_text()
-    best = await page.evaluate("""([id, pattern, preset]) => {
-        const item = VizModel.modules[id].presets[preset];
-        const trace = VizModel.trace(id, item.input, item.ops);
-        const middle = id === '06-persistent-3d' ? (trace.length - 1) * .8 : (trace.length - 1) * .60;
-        const rank = trace.map((step, i) => ({
-            i, score: (new RegExp(pattern, 'i').test(step.title) ? 20 : 0) - Math.abs(i - middle)
-        })).filter(({i}) => i > 0 && i < trace.length - 1).sort((a, b) => b.score - a.score);
-        return rank[0]?.i ?? Math.floor(middle);
-    }""", [module, CASES[module][3], preset])
-    await seek(page, best)
-    return await page.locator("#step-title").inner_text()
-
-
-async def check_canvas(page):
-    canvas = page.locator("#persistent")
-    await expect(canvas).to_be_visible()
-    await page.locator("#view-3d").click()
-    await canvas.scroll_into_view_if_needed()
-    await page.wait_for_function("""() => {
-        const {labels, yaw} = document.querySelector('#persistent').dataset;
-        return labels && Math.abs(Number(yaw) + .45) < .01;
-    }""")
-    origin = await canvas.evaluate("element => Number(element.dataset.yaw)")
-    before = await canvas.evaluate("""canvas => {
-        const {data} = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
-        const unique = new Set();
-        for (let i = 0; i < data.length; i += 4 * 11) unique.add(data.slice(i, i + 4).join(','));
-        return { pixels: unique.size, bytes: canvas.toDataURL() };
-    }""")
-    assert before["pixels"] > 15, "empty persistent-tree canvas"
-    rect = await canvas.bounding_box()
-    x, y = rect["x"] + rect["width"] / 2, rect["y"] + rect["height"] / 2
-    await page.mouse.move(x, y)
-    await page.mouse.down()
-    await page.mouse.move(x + 74, y + 32, steps=8)
-    await page.mouse.up()
-    await page.wait_for_function("""yaw => Math.abs(Number(document.querySelector('#persistent').dataset.yaw) - yaw) > .2""", arg=origin)
-    assert before["bytes"] != await canvas.evaluate("canvas => canvas.toDataURL()"), "drag left canvas unchanged"
-    for mode, yaw in (("top", .08), ("front", 0), ("3d", -.45)):
-        await page.locator(f"#view-{mode}").click()
-        await expect(page.locator(f"#view-{mode}")).to_have_attribute("aria-pressed", "true")
-        await page.wait_for_function("yaw => Math.abs(Number(document.querySelector('#persistent').dataset.yaw) - yaw) < .015", arg=yaw)
-        problem = await canvas.evaluate("""canvas => {
-            const labels = JSON.parse(canvas.dataset.labels);
-            if (labels.length < 2) return 'not enough version labels';
-            for (const [i, label] of labels.entries()) {
-                if (label.x < 0 || label.y < 0 || label.x + label.w > canvas.clientWidth + 1 ||
-                    label.y + label.h > canvas.clientHeight + 1) return 'clipped version label';
-                for (const other of labels.slice(i + 1)) {
-                    if (Math.min(label.x + label.w, other.x + other.w) > Math.max(label.x, other.x) &&
-                        Math.min(label.y + label.h, other.y + other.h) > Math.max(label.y, other.y)) {
-                        return 'overlapping version labels';
-                    }
-                }
-            }
-            return '';
-        }""")
-        assert not problem, f"{mode}: {problem}"
-    snapshot = await canvas.evaluate("canvas => canvas.toDataURL()")
-    await page.mouse.move(x, y)
-    await page.mouse.wheel(0, -120)
-    await page.wait_for_function("pixels => document.querySelector('#persistent').toDataURL() !== pixels", arg=snapshot)
-
-
-async def check_live(page, module):
-    if module == "06-persistent-3d":
-        await seek(page, (await read_step(page))[1] - 1)
-        await check_canvas(page)
-        return
-    diagram = page.locator("#diagram")
-    await expect(diagram).to_be_visible()
-    count = await diagram.locator("line,rect,circle,path,polyline,polygon,text").count()
-    assert count > 5, f"only {count} SVG marks on {module}"
-    if module == "08-tree-of-trees":
-        outer = diagram.locator("[data-focus]")
-        assert await outer.count() >= 7, "missing focusable outer nodes"
-        before = await diagram.inner_html()
-        await outer.last.click()
-        assert before != await diagram.inner_html(), "click did not switch inner trees"
-
-
-async def check_embed_copy(page, expected_page, mode, step, fields):
-    await page.evaluate("""() => Object.defineProperty(navigator, 'clipboard', {configurable: true, value: {
-        writeText: async text => { window.copiedSnippet = text; }
-    }})""")
-    await page.locator("#copy-embed").click()
-    await expect(page.locator("#embed-copy-status")).to_have_text("已复制")
-    snippet = await page.evaluate("""() => {
-        const template = document.createElement('template');
-        template.innerHTML = window.copiedSnippet;
-        const frame = template.content.firstElementChild;
-        return [frame.tagName, frame.getAttribute('src'), frame.width, frame.height, frame.title];
-    }""")
-    tag, url, width, height, title = snippet
-    assert (tag, width, height) == ("IFRAME", "100%", "620") and title, snippet
-    expected_path = f"./visualizers/{expected_page}" if mode == "file" else expected_page
-    assert url.split("?", 1)[0] == expected_path, url
-    assert parse_qs(urlsplit(url).query) == {"embed": ["1"], "step": [str(step)], **fields}, url
-
-
-async def verify_module(page, version, module, errors, skip_media, base):
-    url = urljoin(base, f"{version}/{module}.html")
-    await page.goto(url, wait_until="load")
-    is_manim = version == "manim"
-    local = base.startswith("file:")
-    body = page.locator("body")
-    await expect(body).to_have_attribute("data-module", module)
-    await expect(body).to_have_attribute("data-version", version)
-    assert await page.locator('script[type="module"]').count() == 0, "offline pages must use classic scripts"
-    hrefs = {href.split("?", 1)[0]
-             for href in await page.locator("a[href]").evaluate_all("links => links.map(link => link.href)")}
-    other = "editorial" if is_manim else "manim"
-    assert urljoin(base, f"{other}/{module}.html") in hrefs, "missing edition switch"
-    assert urljoin(base, "index.html") in hrefs, "missing portal return"
-    if is_manim:
-        if local:
-            await page.locator("#custom").evaluate("details => { details.open = true; }")
-            await expect(page.locator("#bridge")).to_be_visible()
-            await page.locator("#custom").evaluate("details => { details.open = false; }")
-        else:
-            await expect(page.locator("#bridge")).to_be_hidden()
-    choice = page.locator("#preset")
-    assert await choice.locator("option").count() >= 3
-    await expect_step(page, 1)
-    first_url = None
-    if is_manim and not skip_media:
-        await video_ready(page, base)
-        first_url = await page.locator("#video").evaluate("video => video.currentSrc")
-
-    for preset in ("1", "2", "0"):
-        await choice.select_option(preset)
-        await expect_step(page, 1)
-        expected_total = await page.evaluate("""([id, index]) => {
-            const {input, ops} = VizModel.modules[id].presets[index];
-            return VizModel.trace(id, input, ops).length;
-        }""", [module, preset])
-        assert (await read_step(page))[1] == expected_total, f"wrong trace for preset {preset}"
-        if is_manim and preset != "2" and not skip_media:
-            await video_ready(page, base)
-            source = await page.locator("#video").evaluate("video => video.currentSrc")
-            assert (source == first_url) is (preset == "0"), f"stale video for preset {preset}"
-
-    active_preset = int(module == "07-permanent-tag")
-    if is_manim and skip_media:
-        active_preset = 2
-    if active_preset:
-        await choice.select_option(str(active_preset))
-    title = await screenshot_step(page, module, active_preset)
-    graphic = "#persistent" if module == "06-persistent-3d" else "#diagram"
-    if is_manim and not skip_media:
-        graphic = "#video"
-        await video_ready(page, base)
-        if local or module == "08-tree-of-trees":
-            await settle_video(page)
-    await visible_layout(page, ["h1", graphic, "#preset", "#step-title", "#step-detail",
-                                "#prev", "#next", "#reset", "#play", "#speed", "#progress", "#copy-embed"])
-    capture_position = (await read_step(page))[0]
-    if local and not (is_manim and skip_media):
-        await shot(page, f"{module}-{version}")
-    clip_params = {"engine": ["live" if skip_media else "video"]} if is_manim else {}
-    await check_embed_copy(page, f"{version}/{module}.html" if local else url,
-                           "file" if local else "hosted", capture_position,
-                           {"preset": [str(active_preset)], **clip_params})
-
-    await page.locator("#reset").click()
-    await expect_step(page, 1)
-    await page.locator("#next").click()
-    await expect_step(page, 2)
-    if is_manim and not skip_media:
-        await video_ready(page, base)
-        replay = page.locator("#replay")
-        await replay.click()
-        await page.wait_for_function("document.querySelector('#video').currentTime > 0")
-    await page.locator("#prev").click()
-    await expect_step(page, 1)
-    await page.evaluate("document.activeElement.blur()")
-    await page.keyboard.press("ArrowRight")
-    await expect_step(page, 2)
-    await page.keyboard.press("ArrowLeft")
-    await expect_step(page, 1)
-    progress = await page.locator("#progress").bounding_box()
-    center_y = progress["y"] + progress["height"] / 2
-    await page.mouse.move(progress["x"] + 7, center_y)
-    await page.mouse.down()
-    await page.mouse.move(progress["x"] + progress["width"] * .72, center_y, steps=8)
-    await page.mouse.up()
-    assert (await read_step(page))[0] > 1, "progress drag did not change step"
-    await page.locator("#reset").click()
-    speed = page.locator("#speed")
-    for rate in ("0.5", "1", "1.5", "2"):
-        await speed.select_option(rate)
-        await expect(speed).to_have_value(rate)
-    if is_manim and not skip_media:
-        await page.wait_for_function("document.querySelector('#video').playbackRate === 2")
-    await page.evaluate("document.activeElement.blur()")
-    await page.keyboard.press("Space")
-    await page.wait_for_function("parseInt(document.querySelector('#step-count').textContent, 10) > 1")
-    await page.keyboard.press("Space")
-    paused_at, total = await read_step(page)
-    assert paused_at < total, "auto-play reached the end before pause was exercised"
-    await page.wait_for_timeout(1200)
-    await expect_step(page, paused_at)
-
-    await page.locator("#custom").evaluate("details => { details.open = true; }")
-    initial = page.locator("#initial")
-    if CASES[module][1]:
-        operation_field = page.locator("#operations")
-        previous_ops = await operation_field.input_value()
-        await page.locator("#quick button[data-command]").first.click()
-        assert previous_ops != await operation_field.input_value(), "quick operation did not insert a command"
-        await operation_field.fill(previous_ops)
-    await initial.fill("invalid_input")
-    await page.locator("#apply").click()
-    await expect(page.locator("#status")).not_to_have_text("")
-    await expect_step(page, paused_at)
-    sample, ops, answer, _ = CASES[module]
-    await initial.fill(sample)
-    if ops:
-        await page.locator("#operations").fill(ops)
-    await page.locator("#apply").click()
-    await expect_step(page, 1)
-    if is_manim:
-        await expect(page.locator("#video")).to_be_hidden()
-        await expect(page.locator("#engine")).to_contain_text(re.compile(r"实时"))
-        if await page.locator("#cli").count():
-            cli = await page.locator("#cli").evaluate("element => element.value || element.textContent")
-            assert "manim_scenes/render.py" in cli, "missing reproducible custom render command"
-        await page.locator("#play").click()
-        await page.wait_for_function("parseInt(document.querySelector('#step-count').textContent, 10) > 1")
-        await page.locator("#play").click()
-    await check_live(page, module)
-    _, total = await read_step(page)
-    await seek(page, total - 1)
-    if answer is not None:
-        await expect(page.locator("#step-result")).to_contain_text(re.compile(rf"(?<![\d.-]){answer}(?![\d.])"))
-    await page.locator("#custom").evaluate("details => { details.open = false; }")
-    custom_fields = {"input": [sample], **({"ops": [ops]} if ops else {}),
-                     **({"engine": ["live"]} if is_manim else {})}
-    await check_embed_copy(page, f"{version}/{module}.html" if local else url,
-                           "file" if local else "hosted", total, custom_fields)
-    assert not errors, errors
-    return {"page": f"{version}/{module}", "errors": 0, "screenshotStep": title,
-            "previewStepNumber": capture_position, "embedCopy": True,
-            "customSteps": total, "customResult": answer, "video": bool(first_url),
-            "dragAndLabels": module == "06-persistent-3d"}
-
-
-async def verify_clips(context, base):
-    manifest = ROOT / "manim" / "media" / "sections.js"
-    listing = await context.new_page()
-    await listing.goto(urljoin(base, "manim/00-intro.html"))
-    assert manifest.is_file(), f"missing video manifest: {manifest}"
-    files = await listing.evaluate("""() => Object.entries(ManimSections).flatMap(([id, presets]) => {
-        const out = [];
-        if (Object.keys(presets).length < 2) throw Error(id + ': missing rendered preset');
-        for (const [p, clips] of Object.entries(presets)) {
-            const {input, ops} = VizModel.modules[id].presets[p];
-            const expected = VizModel.trace(id, input, ops).length;
-            if (clips.length !== expected) throw Error(`${id} preset ${p}: expected ${expected}, got ${clips.length}`);
-            out.push(...clips.map(path => new URL(path, location.href).href));
-        }
-        return out;
-    })""")
-    await listing.close()
-    paths = sorted((manifest.parent).rglob("*.mp4"))
-    assert len(files) == len(set(files)) and set(files) == {
-        urljoin(base, path.relative_to(ROOT).as_posix()) for path in paths
-    }, "manifest and MP4 set differ"
-    assert len(files) >= 353, f"missing section videos: {len(files)}"
-    size = sum(path.stat().st_size for path in paths)
-    assert 0 < size <= 12_000_000, f"media exceeds 12 MB: {size}"
-
-    async def worker(batch):
-        page = await context.new_page()
-        errors = monitor(page, base)
-        await page.goto(urljoin(base, "index.html"))
-        try:
-            for url in batch:
-                await page.evaluate("""url => new Promise((resolve, reject) => {
-                    const video = document.createElement('video');
-                    video.muted = true;
-                    video.playsInline = true;
-                    video.style.cssText = 'position:fixed;inset:0;width:960px;height:540px;z-index:1000';
-                    const finish = error => {
-                        clearTimeout(deadline);
-                        video.pause();
-                        video.removeAttribute('src');
-                        video.remove();
-                        if (error) reject(Error(error + ' ' + url));
-                        else resolve();
-                    };
-                    const deadline = setTimeout(() => finish('Timed out decoding'), 10000);
-                    video.onerror = () => finish(video.error.message || 'Media error');
-                    video.onloadeddata = () => {
-                        if (video.readyState < 2 || video.videoWidth !== 960 || video.videoHeight !== 540 ||
-                            !Number.isFinite(video.duration) || video.duration <= 0) {
-                            finish('Invalid video metadata');
-                            return;
-                        }
-                        video.requestVideoFrameCallback((_, frame) => {
-                            if (frame.mediaTime > 0) finish();
-                            else video.requestVideoFrameCallback((_, next) => {
-                                if (next.mediaTime > 0) finish();
-                            });
-                        });
-                        video.play().catch(error => finish(error.message));
-                    };
-                    document.body.append(video);
-                    video.src = url;
-                })""", url)
-            assert not errors, errors
-        finally:
-            await page.close()
-
-    await asyncio.gather(*(worker(files[i::6]) for i in range(6)))
-    return {"clipsDecodedAndPlayed": len(files), "totalBytes": size, "resolution": "960x540"}
-
-
-async def embed_layout(page, version, module, graphic):
-    await expect(page.locator("body")).to_have_attribute("data-embed", "true")
-    await expect(page.locator(".nav")).to_be_hidden()
-    await expect(page.locator(".heading")).to_be_hidden()
-    await expect(page.locator("#copy-embed")).to_be_hidden()
-    selectors = [".embed-bar h1", "#embed-switch", "#embed-full", graphic, "#preset", "#prev",
-                 "#next", "#reset", "#play", "#speed", "#progress", "#step-count"]
-    if module == "06-persistent-3d":
-        selectors.extend(["#view-3d", "#view-front", "#view-top"])
-    if graphic == "#video":
-        selectors.append("#replay")
-    await visible_layout(page, selectors)
-    assert await page.evaluate("document.documentElement.scrollHeight <= innerHeight + 1"), \
-        f"vertical overflow in {version}/{module} at {page.url}"
-
-
-async def verify_embed_contract(context, base, version, module):
-    page = await context.new_page()
-    errors = monitor(page, base)
-    url = urljoin(base, f"{version}/{module}.html")
-    live_graphic = "#persistent" if module == "06-persistent-3d" else "#diagram"
-    try:
-        params = {"embed": 1, "preset": 1, "step": 2, **({"engine": "live"} if version == "manim" else {})}
-        await page.goto(f"{url}?{urlencode(params)}")
-        await expect(page.locator("#preset")).to_have_value("1")
-        await expect_step(page, 2)
-        await expect(page.locator(live_graphic)).to_be_visible()
-        if version == "manim":
-            await expect(page.locator("#video")).to_be_hidden()
-        for width, height in ((760, 580), (860, 620), (960, 640)):
-            await page.set_viewport_size({"width": width, "height": height})
-            await embed_layout(page, version, module, live_graphic)
-        await page.locator("#next").click()
-        await expect_step(page, 3)
-        await page.locator("#prev").click()
-        await expect_step(page, 2)
-
-        sample, ops, answer, _ = CASES[module]
-        custom = {"embed": 1, "step": 99999, "input": sample, **({"ops": ops} if ops else {})}
-        if module == "07-permanent-tag":
-            custom["mode"], custom["input"] = sample.split()
-        if version == "manim":
-            custom["engine"] = "video"  # Custom input still uses live rendering.
-        await page.goto(f"{url}?{urlencode(custom)}")
-        await expect(page.locator("#preset")).to_have_value("custom")
-        await expect(page.locator("#initial")).to_have_value(sample)
-        if ops:
-            await expect(page.locator("#operations")).to_have_value(ops)
-        position, total = await read_step(page)
-        assert position == total, f"out-of-range step not clamped: {position}/{total}"
-        await expect(page.locator("#step-result")).to_contain_text(re.compile(rf"(?<![\d.-]){answer}(?![\d.])"))
-        if version == "manim":
-            await expect(page.locator("#video")).to_be_hidden()
-            await expect(page.locator("#engine")).to_contain_text("实时")
-            await expect(page.locator("#bridge")).to_be_hidden()
-
-        other = "editorial" if version == "manim" else "manim"
-        shared = {"input": [sample], "step": [str(total)], **({"ops": [ops]} if ops else {})}
-        for selector, target, frame in (("#embed-switch", other, True), ("#embed-full", version, False)):
-            anchor = page.locator(selector)
-            href = await anchor.evaluate("anchor => anchor.href")
-            assert href.split("?", 1)[0] == urljoin(base, f"{target}/{module}.html"), href
-            values = parse_qs(urlsplit(href).query)
-            for key, value in shared.items():
-                assert values.get(key) == value, (selector, key, href)
-            assert (values.get("embed") == ["1"]) is frame, href
-            if not frame:
-                await expect(anchor).to_have_attribute("target", "_blank")
-                await expect(anchor).to_have_attribute("rel", re.compile(r"\bnoopener\b"))
-
-        if version == "manim":
-            await page.goto(f"{url}?embed=1&preset=0&step=2&engine=video")
-            await expect_step(page, 2)
-            await video_ready(page, base)
-            await embed_layout(page, version, module, "#video")
-        assert not errors, errors
-        return {"page": f"{version}/{module}", "viewports": ["760x580", "860x620", "960x640"],
-                "presetAndStep": True, "customUrl": True, "switchAndFull": True, "errors": 0}
-    finally:
-        await page.close()
-
-
-async def check_highlight_labels(frame):
-    counts = await frame.locator("#video").evaluate("""video => {
-        const canvas = document.createElement('canvas');
-        canvas.width = video.videoWidth;
-        canvas.height = video.videoHeight;
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(video, 0, 0);
-        const count = (x, y, predicate) => {
-            const pixels = ctx.getImageData(x, y, 58, 12).data;
-            let count = 0;
-            for (let i = 0; i < pixels.length; i += 4) {
-                if (predicate(pixels[i], pixels[i+1], pixels[i+2])) count++;
-            }
-            return count;
+async def atomic(page):
+    stats = await page.evaluate("""() => {
+      const id = '06-persistent-3d';
+      const {input,ops} = VizModel.modules[id].presets[0];
+      const steps = VizModel.trace(id,input,ops);
+      const map = step => {
+        const ns = new Map(), es = new Set();
+        const visit = node => {
+          const id = node.version+':'+node.h;
+          if (ns.has(id)) return;
+          ns.set(id,node.sum);
+          for (const child of [node.left,node.right]) if (child) {
+            es.add(id+'>'+child.version+':'+child.h); visit(child);
+          }
         };
-        return { interval: count(827, 158, (r,g,b) => r > 110 && b > 125),
-                 value: count(827, 175, (r,g,b) => r > 160 && g > 120 && b < 130) };
+        step.roots.forEach(visit); return [ns,es];
+      };
+      return {base:map(steps[0])[0].size,count:steps.length,result:steps.at(-1).result,
+        pair:steps.at(-1).pair,hits:steps.at(-1).hits,
+        changes:steps.slice(1,-1).map((s,i) => {
+          const [a,b] = map(steps[i]), [c,d] = map(s);
+          const changed = [...a.keys()].filter(id => a.get(id) !== c.get(id));
+          return [s.event,c.size-a.size,d.size-b.size,changed.length,s.newEdge?.shared ?? null,s.pushup?.length ?? 0];
+        }),
+        roots:steps.filter(s => s.event === 'pushup' && s.pulseNode.h === 1).map(s => s.roots.at(-1).sum)};
     }""")
-    assert counts["interval"] > 20 and counts["value"] > 5, f"highlighted val labels missing: {counts}"
-    return counts
+    expected = [
+        ["root",1,0,0,None,0], ["reuse",0,1,0,True,0], ["link",1,1,0,False,0],
+        ["reuse",0,1,0,True,0], ["link",1,1,0,False,0], ["leaf",0,0,1,None,0],
+        ["pushup",0,0,1,None,2], ["pushup",0,0,1,None,2],
+    ]
+    assert stats["changes"] == expected * 4 and stats["roots"] == [3,8,10,14], stats
+    assert stats["count"] == 34 and stats["base"] == 7 and stats["result"] == 6
+    assert stats["pair"] == [1,4] and len(stats["hits"]) == 2
+    return stats["count"]
 
 
-async def verify_blog(context, base, blog, directory):
-    results = []
-    for version, module, params, name, _ in BLOG_PAGES:
-        page = await context.new_page()
-        errors = monitor(page, base, blog)
-        try:
-            await page.set_viewport_size(BLOG_VIEWPORT)
-            await page.goto(urljoin(blog, f"article/{name}/"), wait_until="load")
-            frame_element = page.locator("iframe")
-            await expect(frame_element).to_have_attribute("width", "100%")
-            await expect(frame_element).to_have_attribute("height", "620")
-            await visible_layout(page, ["h1", "iframe"])
-            frame_url = await frame_element.evaluate("iframe => iframe.src")
-            assert frame_url == f"{urljoin(base, f'{version}/{module}.html')}?{urlencode(params)}"
-            frame = page.frame(url=frame_url)
-            assert frame is not None, frame_url
-            dimensions = await frame.evaluate("[innerWidth, innerHeight]")
-            assert dimensions == [860, 620], dimensions
-            await expect(page.locator("body")).to_have_attribute("data-reported-height", re.compile(r"^6\d{2}$"))
-            initial = params.get("step", 1)
-            await expect_step(frame, initial)
-            graphic = "#video" if version == "manim" else "#persistent" if module == "06-persistent-3d" else "#diagram"
-            await embed_layout(frame, version, module, graphic)
-            counts = None
-            if version == "manim":
-                await video_ready(frame, base)
-                await settle_video(frame)
-                counts = await check_highlight_labels(frame)
-            if module == "06-persistent-3d":
-                for position in range(2, 6):
-                    await frame.locator("#next").click()
-                    await expect_step(frame, position)
-                await frame.wait_for_function("JSON.parse(document.querySelector('#persistent').dataset.labels || '[]').length === 5")
-            await shot(page, name, directory)
-            current, _ = await read_step(frame)
-            await frame.locator("#next").click()
-            await expect_step(frame, current + 1)
-            await frame.locator("#prev").click()
-            await expect_step(frame, current)
-            if module == "06-persistent-3d":
-                canvas = frame.locator("#persistent")
-                box = await canvas.bounding_box()
-                x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
-                await page.mouse.move(x, y)
-                await page.mouse.down()
-                await page.mouse.move(x + 75, y + 20, steps=8)
-                await page.mouse.up()
-                await frame.wait_for_function("Math.abs(Number(document.querySelector('#persistent').dataset.yaw) + .45) > .3")
-            if version == "manim":
-                await video_ready(frame, base)
-                await frame.locator("#replay").click()
-                await frame.wait_for_function("document.querySelector('#video').currentTime > 0")
-            assert not errors, errors
-            result = {"screenshot": f"{name}.png", "frameWidth": 860, "frameHeight": 620,
-                      "step": current, "crossOriginHeightMessage": True, "errors": 0}
-            if counts:
-                result["highlightLabelPixels"] = counts
-            results.append(result)
-        finally:
-            await page.close()
-    return results
+async def camera(page):
+    canvas = page.locator("canvas")
+    await page.locator("#view-top").click()
+    await expect(page.locator("#view-top")).to_have_attribute("aria-pressed","true")
+    await page.locator("#view-front").click()
+    await expect(page.locator("#view-front")).to_have_attribute("aria-pressed","true")
+    await page.locator("#view-3d").click()
+    await settle(page)
+    bounds = await canvas.bounding_box()
+    yaw = float(await canvas.get_attribute("data-yaw"))
+    x, y = bounds["x"] + bounds["width"] / 2, bounds["y"] + bounds["height"] / 2
+    await page.mouse.move(x,y)
+    await page.mouse.down()
+    await page.mouse.move(x + 84,y - 27,steps=8)
+    await page.mouse.up()
+    await page.wait_for_function("yaw => Math.abs(+document.querySelector('canvas').dataset.yaw - yaw) > .15",arg=yaw)
+    await page.mouse.wheel(0,-140)
+    await page.wait_for_function("() => +document.querySelector('canvas').dataset.zoom > 1.04")
+    await page.locator("#view-3d").click()
+    await seek(page,34)
+    await settle(page)
+    labels = sorted(json.loads(await canvas.get_attribute("data-labels")),key=lambda x:x["y"])
+    assert len(labels) == 5 and all(a["y"]+a["h"] <= b["y"] for a,b in zip(labels,labels[1:]))
+    await page.locator("#older").select_option("0")
+    await expect(page.locator("#diff")).to_contain_text("9 − 0 = 9")
 
 
-async def verify_bridge(context):
-    origin = "http://127.0.0.1:8765"
-    server_path = ROOT.parent / "manim_scenes" / "server.py"
+async def verify_index(page, base, errors, screenshot):
+    await page.goto(base+"index.html")
+    assert await layout(page,index=True) == "rgb(30, 30, 46)"
+    links = await page.locator("#modules a").evaluate_all("links => links.map(a => a.getAttribute('href'))")
+    assert links == [f"./{version}/{module}.html" for module in CASES for version in ("editorial","manim")], links
+    if screenshot:
+        await page.screenshot(path=SHOTS/"index.png",scale="css")
+    assert not errors, errors
+    return {"page":"index","links":len(links)}
 
-    def healthy():
-        try:
-            with urlopen(f"{origin}/health", timeout=1) as response:
-                return json.load(response).get("status") == "ready"
-        except (URLError, ValueError, OSError):
-            return False
 
-    assert not await asyncio.to_thread(healthy), "a Manim bridge is already using port 8765"
-    with tempfile.TemporaryFile() as log, subprocess.Popen(
-        [sys.executable, "-u", str(server_path)], cwd=ROOT.parent, stdout=log, stderr=log,
-    ) as server:
-        try:
-            for _ in range(45):
-                if await asyncio.to_thread(healthy):
-                    break
-                assert server.poll() is None, "local bridge exited before reporting ready"
-                await asyncio.sleep(.2)
-            else:
-                raise AssertionError("local bridge failed to start")
+async def verify_module(page,base,version,module,errors,screenshot):
+    url = f"{base}{version}/{module}.html"
+    picture, input_value, commands, expected = CASES[module]
+    motion = version == "manim"
+    await page.goto(f"{url}?preset=0&step={picture}")
+    assert await layout(page) == ("rgb(17, 17, 27)" if motion else "rgb(30, 30, 46)")
+    assert await page.locator("#custom").is_hidden()
+    assert (await read_step(page))[0] == picture
+    if screenshot:
+        await page.screenshot(path=SHOTS/f"{module}-{version}.png",scale="css")
+    if module == "08-tree-of-trees":
+        canvas = page.locator("canvas")
+        rect = await canvas.bounding_box()
+        scale = min(rect["width"]/960,rect["height"]/500)*.98
+        pos = {"x": (rect["width"]-960*scale)/2+394.5*scale,
+               "y": (rect["height"]-500*scale)/2+265*scale}
+        await canvas.click(position=pos)
+        assert await page.locator("#outer-node").input_value() == "2"
+        await page.locator("#outer-node").select_option("auto")
+    preset = page.locator("#preset")
+    for i in (1,2,0):
+        await preset.select_option(str(i))
+        step,total = await read_step(page)
+        assert step == 1 and total >= 3, (i,step,total)
+    timing = await page.locator("canvas").evaluate("""c => ({
+      preset0TraceMs: +c.dataset.traceMs, preset0BakeMs: +c.dataset.bakeMs + +c.dataset.keyframesMs
+    })""")
+    await page.keyboard.press("Tab")
+    await page.locator("body").click(position={"x":2,"y":65})
+    await page.keyboard.press("ArrowRight")
+    assert (await read_step(page))[0] == 2
+    await page.keyboard.press("ArrowLeft")
+    assert (await read_step(page))[0] == 1
+    await page.locator("#next").click()
+    await page.locator("#prev").click()
+    assert (await read_step(page))[0] == 1
 
-            page = await context.new_page()
-            errors = monitor(page, origin)
-            try:
-                await page.goto((ROOT / "manim" / "01-build.html").as_uri())
-                await page.locator("#custom").evaluate("details => { details.open = true; }")
-                await page.locator("#initial").fill("17 -4")
-                await page.locator("#bridge").click()
-                await page.wait_for_function("""origin => {
-                    const video = document.querySelector('#video');
-                    return video.currentSrc.startsWith(origin + '/media/') && video.readyState >= 2;
-                }""", arg=origin, timeout=180000)
-                await video_ready(page, origin)
-                await expect_step(page, 1)
-                _, steps = await read_step(page)
-                await seek(page, steps - 1)
-                await video_ready(page, origin)
-                await expect(page.locator("#step-result")).to_contain_text("13")
-                assert not errors, errors
-                return {"customInput": "17 -4", "renderedSections": steps, "errors": 0}
-            finally:
-                await page.close()
-        except Exception as error:
-            log.seek(0)
-            raise RuntimeError(f"{error}\nBridge output:\n{log.read().decode(errors='replace')}") from error
-        finally:
-            if server.poll() is None:
-                server.terminate()
-            server.wait(timeout=15)
+    flicker_start = {"01-build":4,"03-range-query":5,"04-lazy-range":5,"07-permanent-tag":4,"09-lichao":2}.get(module,min(picture,8))
+    if module == "06-persistent-3d": flicker_start = 26
+    await seek(page,flicker_start)
+    await settle(page)
+    frames = await sample_frames(page,motion)
+    atom_count = None
+    if module == "06-persistent-3d":
+        atom_count = await atomic(page)
+        await camera(page)
+    await page.locator("#reset").click()
+    assert (await read_step(page))[0] == 1
+    await page.locator("#input-toggle").click()
+    await expect(page.locator("#input-toggle")).to_have_attribute("aria-expanded","true")
+    await page.locator("#initial").fill("invalid")
+    await page.locator("#apply").click()
+    assert await page.locator("#status").inner_text()
+    await page.locator("#initial").fill(input_value)
+    if commands:
+        await page.locator("#quick button").first.click()
+        assert await page.locator("#operations").input_value()
+        await page.locator("#operations").fill(commands)
+    await page.locator("#apply").click()
+    assert await page.locator("#custom").is_hidden()
+    assert await preset.input_value() == "custom"
+    assert await page.evaluate("""({input,ops,module}) => VizModel.trace(module,input,ops).at(-1).result""",
+                               {"input": input_value,"ops": commands,"module": module}) == expected
+    total = (await read_step(page))[1]
+    await seek(page,total)
+    formula = await page.locator("#step-formula").inner_text()
+    assert re.search(rf"=\s*{expected}$",formula), formula
+    link = await page.locator("#alternate").get_attribute("href")
+    assert parse_qs(urlsplit(link).query,keep_blank_values=True)["input"] == [input_value]
+    await page.locator("#copy-embed").click()
+    await expect(page.locator("#embed-copy-status")).to_have_text(re.compile("已复制|Ctrl\\+C"))
+    code = await page.locator("#embed-code").input_value()
+    start = "./visualizers/" if base.startswith("file:") else base
+    assert f'src="{start}{version}/{module}.html?embed=1&amp;input=' in code and f"step={total}" in code
+    assert not errors, errors
+    return {"page":f"{version}/{module}",**{key:round(value,2) for key,value in timing.items()},
+            "atomicSteps":atom_count,**frames}
+
+
+async def verify_embed(page,base,version,module,errors):
+    custom = {"embed":1,"preset":1,"step":2}
+    if module == "07-permanent-tag":
+        custom |= {"mode":"full","input":"8","ops":"RANGE 1 8 3\nQ 2 6"}
+    await page.goto(f"{base}{version}/{module}.html?{urlencode(custom)}")
+    await layout(page,embed=True)
+    assert (await read_step(page))[0] == 2 and await page.locator(".top").count() == 0
+    await page.locator("#next").click()
+    assert (await read_step(page))[0] == 3
+    switch = await page.locator("#embed-switch").get_attribute("href")
+    full = await page.locator("#embed-full").get_attribute("href")
+    switch_params,full_params = [parse_qs(urlsplit(link).query) for link in (switch,full)]
+    assert switch_params["embed"] == ["1"] and "embed" not in full_params
+    assert full_params["step"] == switch_params["step"] == ["3"]
+    if module == "07-permanent-tag":
+        assert switch_params["input"] == ["full 8"] and switch_params["mode"] == ["full"]
+        assert switch_params["ops"] == [custom["ops"]]
+    assert not errors, errors
+    return {"page":f"{version}/{module}","viewport":"860x620"}
+
+
+async def verify_blog(page,blog,pages_base,spec,directory,errors):
+    version,module,params,name,_ = spec
+    await page.goto(f"{blog}article/{name}/")
+    iframe = page.locator("iframe")
+    assert await iframe.evaluate("f => [f.clientWidth,f.clientHeight]") == [860,620]
+    await expect(page.locator("body")).to_have_attribute("data-reported-height","620")
+    child = next(frame for frame in page.frames if frame.url.startswith(pages_base))
+    await layout(child,embed=True)
+    assert (await read_step(child))[0] == params.get("step",1)
+    path = directory/f"{name}.png"
+    await page.screenshot(path=path,scale="css")
+    await child.locator("#next").click()
+    assert (await read_step(child))[0] == params.get("step",1)+1
+    assert not errors,errors
+    return str(path)
+
+
+def verify_files():
+    repo = ROOT.parent
+    assert not (repo/"manim_scenes").exists() and not (ROOT/"manim"/"media").exists()
+    assert not [path for path in ROOT.rglob("*") if path.suffix.lower() == ".mp4"]
+    assert not list((ROOT/"assets").glob("manim-player.*"))
+    protected = ["lesson.md","Segment_Tree.cpp","Persistent_Segment_Tree.cpp","README.md",
+                 "DM_20261207172212_001.webp","image-1.png","image-2.png","image.png"]
+    for filename in protected:
+        head = subprocess.check_output(["git","rev-parse",f"HEAD:{filename}"],cwd=repo)
+        worktree = subprocess.check_output(["git","hash-object",f"--path={filename}",filename],cwd=repo)
+        assert worktree == head, f"{filename} differs from HEAD"
+    summary = (repo/"CORRECTIONS_SUMMARY.md").read_text(encoding="utf-8")
+    original = subprocess.check_output(["git","show","HEAD:CORRECTIONS_SUMMARY.md"],cwd=repo).decode("utf-8")
+    assert summary.split("## 3.",1)[0] == original.split("## 3.",1)[0]
+    entries = re.findall(r"\]\((visualizers/screenshots/[^)]+)\)\]\((visualizers/[^)]+\.html)\)",summary)
+    assert len(set(entries)) == 20 and all((repo/img).is_file() and (repo/url).is_file() for img,url in entries)
+    return {"protectedFiles":len(protected),"markdownScreenshotLinks":len(entries),"mp4Files":0}
 
 
 async def verify(args):
-    records = {"file": [], "http": [], "embed": []}
-    failures = []
-    media = {}
-    bridge = None
-    blog_shots = None
-    markdown = None
-    loopback_button = None
-
-    pages = [(None, "index"), *((variant, module) for variant in ("editorial", "manim") for module in CASES)]
-    if args.page:
-        pages = [(version, module) for version, module in pages
-                 if module == args.page or (version and f"{version}/{module}" == args.page)]
-        assert pages, f"unknown page {args.page}"
-
-    async def run(name, action, errors=None):
-        try:
-            result = await action
-            print(f"PASS {name}", flush=True)
-            return result
-        except Exception as error:
-            failures.append({"page": name, "error": str(error), "browserErrors": errors or []})
-            print(f"FAIL {name}: {error}", flush=True)
-            return None
-
-    async def batches(items, action):
-        for start in range(0, len(items), 3):
-            await asyncio.gather(*(action(*params) for params in items[start:start + 3]))
-
-    with hosted_site() as (http_base, blog), tempfile.TemporaryDirectory(prefix="segtree-embeds-") as temporary:
-        directory = args.embed_shots or Path(temporary)
-        directory.mkdir(parents=True, exist_ok=True)
-        async with async_playwright() as playwright:
-            executable = args.chromium or installed_chromium()
-            launch = {"executable_path": executable} if executable else {}
-            flags = ["--proxy-server=direct://", "--proxy-bypass-list=*",
-                     f"--host-resolver-rules=MAP {VISUALIZER_HOST} 127.0.0.1, MAP {BLOG_HOST} 127.0.0.1"]
-            async with await playwright.chromium.launch(headless=True, args=flags, **launch) as browser:
-                browser_version = browser.version
-                print(f"Chromium {browser_version}", flush=True)
-                context = await browser.new_context(viewport=VIEWPORT, device_scale_factor=1)
-
-                async def check(protocol, base, version, module):
-                    name = f"{version}/{module}" if version else "index"
-                    page = await context.new_page()
-                    errors = monitor(page, base)
-                    try:
-                        record = await run(f"{protocol}/{name}",
-                                           verify_module(page, version, module, errors, args.skip_media, base) if version
-                                           else verify_index(page, errors, base), errors)
-                        if record:
-                            records[protocol].append(record)
-                    finally:
-                        await page.close()
-
-                async def embed(version, module):
-                    record = await run(f"embed/{version}/{module}", verify_embed_contract(context, http_base, version, module))
-                    if record:
-                        records["embed"].append(record)
-
-                methods = {"file": ROOT.as_uri() + "/", "http": http_base}
-                protocols = tuple(methods) if args.protocol == "both" else (args.protocol,)
-                for protocol in protocols:
-                    base = methods[protocol]
-                    if not args.media_only and not args.embeds_only:
-                        await batches([(protocol, base, *page) for page in pages], check)
-                    if not (args.skip_media or args.embeds_only) and (args.media_only or not args.page):
-                        media[protocol] = await run(f"{protocol}/all clips", verify_clips(context, base))
-                if "http" in protocols and not args.media_only and not args.skip_media:
-                    await batches([(version, module) for version, module in pages if version], embed)
-                    if not args.page:
-                        blog_shots = await run("cross-origin blog with three iframes", verify_blog(context, http_base, blog, directory))
-                        host = f"http://127.0.0.1:{urlsplit(http_base).port}"
-                        loopback = await context.new_page()
-                        try:
-                            loopback_errors = monitor(loopback, host)
-                            await loopback.goto(f"{host}{MOUNT}manim/01-build.html")
-                            await loopback.locator("#custom").evaluate("details => { details.open = true; }")
-                            await expect(loopback.locator("#bridge")).to_be_visible()
-                            assert not loopback_errors, loopback_errors
-                            loopback_button = True
-                            print("PASS loopback Manim bridge button", flush=True)
-                        except Exception as error:
-                            failures.append({"page": "loopback Manim bridge button", "error": str(error)})
-                        finally:
-                            await loopback.close()
-                if not (args.page or args.media_only or args.skip_media or args.embeds_only):
-                    try:
-                        markdown = verify_markdown()
-                        print(f"PASS Markdown links ({markdown})", flush=True)
-                    except Exception as error:
-                        failures.append({"page": "Markdown links", "error": str(error)})
-                if args.bridge:
-                    bridge = await run("local Manim bridge", verify_bridge(context))
+    records = {"file":[],"http":[],"fileEmbeds":[],"httpEmbeds":[]}
+    failures, blog_shots = [], []
+    pages = [(v,m) for m in CASES for v in ("editorial","manim")]
+    directory = args.embed_shots
+    if directory:
+        directory.mkdir(parents=True,exist_ok=True)
+    flags = ["--proxy-server=direct://","--proxy-bypass-list=*",
+             f"--host-resolver-rules=MAP {VISUALIZER_HOST} 127.0.0.1, MAP {BLOG_HOST} 127.0.0.1"]
+    async with async_playwright() as playwright:
+        executable = args.chromium
+        if not executable and not Path(playwright.chromium.executable_path).is_file():
+            executable = installed_chromium()
+        browser = await playwright.chromium.launch(executable_path=executable,args=flags)
+        version = browser.version
+        with hosted_site() as (hosted,blog):
+            for protocol,base in (("file",ROOT.as_uri()+"/"),("http",hosted)):
+                origin = hosted.split(MOUNT)[0] if protocol == "http" else ""
+                context = await browser.new_context(viewport=VIEWPORT,device_scale_factor=2)
+                page = await context.new_page()
+                errors = monitor(page,origin)
+                name = f"{protocol}/index"
+                try:
+                    records[protocol].append(await verify_index(page,base,errors,protocol == "file"))
+                    print(f"PASS {name}",flush=True)
+                except Exception as error:
+                    failures.append({"page":name,"error":str(error)})
                 await context.close()
-    filenames = sorted(path.name for path in SHOTS.glob("*.png"))
-    sorted_records = {kind: sorted(items, key=lambda entry: entry["page"]) for kind, items in records.items()}
-    report = {"chromium": browser_version, "protocols": list(protocols), "viewport": VIEWPORT, "httpMount": MOUNT,
-              "pages": sorted_records["file"], "hostedPages": sorted_records["http"], "embeds": sorted_records["embed"],
-              "media": media.get("file"), "hostedMedia": media.get("http"), "bridge": bridge,
-              "blogScreenshots": blog_shots, "loopbackBridgeButton": loopback_button,
-              "screenshots": len(filenames), "screenshotFiles": filenames,
-              "markdownScreenshotLinks": markdown, "failures": failures}
+
+                for embed in (False,True):
+                    context = await browser.new_context(viewport={"width":860,"height":620} if embed else VIEWPORT,device_scale_factor=2)
+                    gate = asyncio.Semaphore(3)
+                    async def check(edition,module):
+                        async with gate:
+                            page = await context.new_page()
+                            errors = monitor(page,origin)
+                            page.set_default_timeout(4500)
+                            key = protocol + ("Embeds" if embed else "")
+                            name = f"{key}/{edition}/{module}"
+                            try:
+                                if embed:
+                                    result = await verify_embed(page,base,edition,module,errors)
+                                else:
+                                    result = await verify_module(page,base,edition,module,errors,protocol=="file")
+                                records[key].append(result)
+                                print(f"PASS {name}",flush=True)
+                            except Exception as error:
+                                failures.append({"page":name,"error":str(error)})
+                                print(f"FAIL {name} {str(error)[:380]}",flush=True)
+                            finally:
+                                await page.close()
+                    await asyncio.gather(*(check(edition,module) for edition,module in pages))
+                    await context.close()
+            if directory:
+                context = await browser.new_context(viewport=BLOG_VIEWPORT,device_scale_factor=2)
+                for spec in BLOG_PAGES:
+                    page = await context.new_page()
+                    errors = monitor(page,hosted.split(MOUNT)[0],blog.rstrip("/"))
+                    try:
+                        blog_shots.append(await verify_blog(page,blog,hosted,spec,directory,errors))
+                        print(f"PASS blog/{spec[3]}",flush=True)
+                    except Exception as error:
+                        failures.append({"page":spec[3],"error":str(error)})
+                    await page.close()
+                await context.close()
+
+            narrow = await browser.new_context(viewport={"width":390,"height":700},device_scale_factor=2)
+            for route in ("index.html","editorial/06-persistent-3d.html","manim/08-tree-of-trees.html?embed=1"):
+                mobile = await narrow.new_page()
+                try:
+                    await mobile.goto(hosted+route)
+                    await layout(mobile,embed="?embed=1" in route,index=route=="index.html")
+                except Exception as error:
+                    failures.append({"page":f"mobile/{route}","error":str(error)})
+                await mobile.close()
+            await narrow.close()
+        await browser.close()
+
+    assets = {}
+    try:
+        assets = verify_files()
+    except Exception as error:
+        failures.append({"page":"repository","error":str(error)})
+    screenshots = sorted(path.name for path in SHOTS.glob("*.png"))
+    assert len(screenshots) == 21 and all(
+        (SHOTS/name).read_bytes()[16:24] == bytes.fromhex("00000500000002d0") for name in screenshots
+    )
+    report = {"chromium":version,"viewport":VIEWPORT,"deviceScaleFactor":2,"httpMount":MOUNT,
+              "counts":{kind:len(data) for kind,data in records.items()},
+              "pages":{kind:sorted(data,key=lambda item:item["page"]) for kind,data in records.items()},
+              "sampledAnimationFrames":sum(entry.get("animationFrames",0) for data in records.values() for entry in data),
+              "blogScreenshots":blog_shots,"screenshots":screenshots,"assets":assets,"failures":failures}
     if args.report:
-        args.report.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(json.dumps(report, ensure_ascii=True, indent=2), flush=True)
-    return int(bool(failures))
+        args.report.write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+    summary = {key:value for key,value in report.items() if key not in {"pages","failures"}}
+    summary["failures"] = [{"page":f["page"],"error":f["error"][:400]} for f in failures]
+    print(json.dumps(summary,ensure_ascii=True,indent=2),flush=True)
+    return bool(failures)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--chromium", type=Path, help="installed Chromium executable")
-    parser.add_argument("--page", help="a module ID, variant/module, or index")
-    parser.add_argument("--protocol", choices=("both", "file", "http"), default="both", help="which delivery modes to check")
-    parser.add_argument("--skip-media", action="store_true", help="useful before videos are rendered")
-    parser.add_argument("--media-only", action="store_true", help="decode and play every exported file")
-    parser.add_argument("--embeds-only", action="store_true", help="check the URL contract and real blog iframes")
-    parser.add_argument("--embed-shots", type=Path, help="save three blog screenshots outside the repository")
-    parser.add_argument("--bridge", action="store_true", help="render a custom input via the optional local server")
-    parser.add_argument("--report", type=Path, help="write the acceptance report to a UTF-8 JSON file")
-    SHOTS.mkdir(exist_ok=True)
+    parser.add_argument("--chromium",type=Path,help="installed Chromium executable")
+    parser.add_argument("--embed-shots",type=Path,help="write the three blog screenshots to this directory")
+    parser.add_argument("--report",type=Path,help="write the complete verification report as JSON")
     raise SystemExit(asyncio.run(verify(parser.parse_args())))

@@ -2,5 +2,3 @@
 node_modules/
 __pycache__/
 *.pyc
-manim_scenes/.tmp/
-manim_scenes/media/

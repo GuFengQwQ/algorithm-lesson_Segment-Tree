@@ -1,2 +1,0 @@
-manim==0.22.1
-mini-racer==0.14.1

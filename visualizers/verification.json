@@ -1,758 +1,642 @@
 {
   "chromium": "156.0.8078.4",
-  "protocols": [
-    "file",
-    "http"
-  ],
   "viewport": {
     "width": 1280,
     "height": 720
   },
+  "deviceScaleFactor": 2,
   "httpMount": "/blog/segtree/visualizers/",
-  "pages": [
-    {
-      "page": "editorial/00-intro",
-      "errors": 0,
-      "screenshotStep": "修改完成",
-      "previewStepNumber": 9,
-      "embedCopy": true,
-      "customSteps": 18,
-      "customResult": 27,
-      "video": false,
-      "dragAndLabels": false
-    },
-    {
-      "page": "editorial/01-build",
-      "errors": 0,
-      "screenshotStep": "回溯 pushup",
-      "previewStepNumber": 8,
-      "embedCopy": true,
-      "customSteps": 16,
-      "customResult": 20,
-      "video": false,
-      "dragAndLabels": false
-    },
-    {
-      "page": "editorial/02-point-ops",
-      "errors": 0,
-      "screenshotStep": "回溯 pushup",
-      "previewStepNumber": 11,
-      "embedCopy": true,
-      "customSteps": 19,
-      "customResult": 5,
-      "video": false,
-      "dragAndLabels": false
-    },
-    {
-      "page": "editorial/03-range-query",
-      "errors": 0,
-      "screenshotStep": "完全覆盖 · 直接返回",
-      "previewStepNumber": 6,
-      "embedCopy": true,
-      "customSteps": 15,
-      "customResult": 16,
-      "video": false,
-      "dragAndLabels": false
-    },
-    {
-      "page": "editorial/04-lazy-range",
-      "errors": 0,
-      "screenshotStep": "pushdown · 父标记归零",
-      "previewStepNumber": 9,
-      "embedCopy": true,
-      "customSteps": 35,
-      "customResult": 22,
-      "video": false,
-      "dragAndLabels": false
-    },
-    {
-      "page": "editorial/05-dynamic-sparse",
-      "errors": 0,
-      "screenshotStep": "沿修改路径开点",
-      "previewStepNumber": 17,
-      "embedCopy": true,
-      "customSteps": 131,
-      "customResult": 5,
-      "video": false,
-      "dragAndLabels": false
-    },
-    {
-      "page": "editorial/06-persistent-3d",
-      "errors": 0,
-      "screenshotStep": "复制路径 · rt[4]",
-      "previewStepNumber": 5,
-      "embedCopy": true,
-      "customSteps": 5,
-      "customResult": 11,
-      "video": false,
-      "dragAndLabels": true
-    },
-    {
-      "page": "editorial/07-permanent-tag",
-      "errors": 0,
-      "screenshotStep": "计算交集长度与贡献",
-      "previewStepNumber": 14,
-      "embedCopy": true,
-      "customSteps": 26,
-      "customResult": 13,
-      "video": false,
-      "dragAndLabels": false
-    },
-    {
-      "page": "editorial/08-tree-of-trees",
-      "errors": 0,
-      "screenshotStep": "更新内层 val 树",
-      "previewStepNumber": 30,
-      "embedCopy": true,
-      "customSteps": 44,
-      "customResult": 0,
-      "video": false,
-      "dragAndLabels": false
-    },
-    {
-      "page": "editorial/09-lichao",
-      "errors": 0,
-      "screenshotStep": "胜者留下 · 递归可能反超的一侧",
-      "previewStepNumber": 5,
-      "embedCopy": true,
-      "customSteps": 33,
-      "customResult": 8,
-      "video": false,
-      "dragAndLabels": false
-    },
-    {
-      "page": "index",
-      "links": 20,
-      "errors": 0
-    },
-    {
-      "page": "manim/00-intro",
-      "errors": 0,
-      "screenshotStep": "修改完成",
-      "previewStepNumber": 9,
-      "embedCopy": true,
-      "customSteps": 18,
-      "customResult": 27,
-      "video": true,
-      "dragAndLabels": false
-    },
-    {
-      "page": "manim/01-build",
-      "errors": 0,
-      "screenshotStep": "回溯 pushup",
-      "previewStepNumber": 8,
-      "embedCopy": true,
-      "customSteps": 16,
-      "customResult": 20,
-      "video": true,
-      "dragAndLabels": false
-    },
-    {
-      "page": "manim/02-point-ops",
-      "errors": 0,
-      "screenshotStep": "回溯 pushup",
-      "previewStepNumber": 11,
-      "embedCopy": true,
-      "customSteps": 19,
-      "customResult": 5,
-      "video": true,
-      "dragAndLabels": false
-    },
-    {
-      "page": "manim/03-range-query",
-      "errors": 0,
-      "screenshotStep": "完全覆盖 · 直接返回",
-      "previewStepNumber": 6,
-      "embedCopy": true,
-      "customSteps": 15,
-      "customResult": 16,
-      "video": true,
-      "dragAndLabels": false
-    },
-    {
-      "page": "manim/04-lazy-range",
-      "errors": 0,
-      "screenshotStep": "pushdown · 父标记归零",
-      "previewStepNumber": 9,
-      "embedCopy": true,
-      "customSteps": 35,
-      "customResult": 22,
-      "video": true,
-      "dragAndLabels": false
-    },
-    {
-      "page": "manim/05-dynamic-sparse",
-      "errors": 0,
-      "screenshotStep": "沿修改路径开点",
-      "previewStepNumber": 17,
-      "embedCopy": true,
-      "customSteps": 131,
-      "customResult": 5,
-      "video": true,
-      "dragAndLabels": false
-    },
-    {
-      "page": "manim/06-persistent-3d",
-      "errors": 0,
-      "screenshotStep": "复制路径 · rt[4]",
-      "previewStepNumber": 5,
-      "embedCopy": true,
-      "customSteps": 5,
-      "customResult": 11,
-      "video": true,
-      "dragAndLabels": true
-    },
-    {
-      "page": "manim/07-permanent-tag",
-      "errors": 0,
-      "screenshotStep": "计算交集长度与贡献",
-      "previewStepNumber": 14,
-      "embedCopy": true,
-      "customSteps": 26,
-      "customResult": 13,
-      "video": true,
-      "dragAndLabels": false
-    },
-    {
-      "page": "manim/08-tree-of-trees",
-      "errors": 0,
-      "screenshotStep": "更新内层 val 树",
-      "previewStepNumber": 30,
-      "embedCopy": true,
-      "customSteps": 44,
-      "customResult": 0,
-      "video": true,
-      "dragAndLabels": false
-    },
-    {
-      "page": "manim/09-lichao",
-      "errors": 0,
-      "screenshotStep": "胜者留下 · 递归可能反超的一侧",
-      "previewStepNumber": 5,
-      "embedCopy": true,
-      "customSteps": 33,
-      "customResult": 8,
-      "video": true,
-      "dragAndLabels": false
-    }
-  ],
-  "hostedPages": [
-    {
-      "page": "editorial/00-intro",
-      "errors": 0,
-      "screenshotStep": "修改完成",
-      "previewStepNumber": 9,
-      "embedCopy": true,
-      "customSteps": 18,
-      "customResult": 27,
-      "video": false,
-      "dragAndLabels": false
-    },
-    {
-      "page": "editorial/01-build",
-      "errors": 0,
-      "screenshotStep": "回溯 pushup",
-      "previewStepNumber": 8,
-      "embedCopy": true,
-      "customSteps": 16,
-      "customResult": 20,
-      "video": false,
-      "dragAndLabels": false
-    },
-    {
-      "page": "editorial/02-point-ops",
-      "errors": 0,
-      "screenshotStep": "回溯 pushup",
-      "previewStepNumber": 11,
-      "embedCopy": true,
-      "customSteps": 19,
-      "customResult": 5,
-      "video": false,
-      "dragAndLabels": false
-    },
-    {
-      "page": "editorial/03-range-query",
-      "errors": 0,
-      "screenshotStep": "完全覆盖 · 直接返回",
-      "previewStepNumber": 6,
-      "embedCopy": true,
-      "customSteps": 15,
-      "customResult": 16,
-      "video": false,
-      "dragAndLabels": false
-    },
-    {
-      "page": "editorial/04-lazy-range",
-      "errors": 0,
-      "screenshotStep": "pushdown · 父标记归零",
-      "previewStepNumber": 9,
-      "embedCopy": true,
-      "customSteps": 35,
-      "customResult": 22,
-      "video": false,
-      "dragAndLabels": false
-    },
-    {
-      "page": "editorial/05-dynamic-sparse",
-      "errors": 0,
-      "screenshotStep": "沿修改路径开点",
-      "previewStepNumber": 17,
-      "embedCopy": true,
-      "customSteps": 131,
-      "customResult": 5,
-      "video": false,
-      "dragAndLabels": false
-    },
-    {
-      "page": "editorial/06-persistent-3d",
-      "errors": 0,
-      "screenshotStep": "复制路径 · rt[4]",
-      "previewStepNumber": 5,
-      "embedCopy": true,
-      "customSteps": 5,
-      "customResult": 11,
-      "video": false,
-      "dragAndLabels": true
-    },
-    {
-      "page": "editorial/07-permanent-tag",
-      "errors": 0,
-      "screenshotStep": "计算交集长度与贡献",
-      "previewStepNumber": 14,
-      "embedCopy": true,
-      "customSteps": 26,
-      "customResult": 13,
-      "video": false,
-      "dragAndLabels": false
-    },
-    {
-      "page": "editorial/08-tree-of-trees",
-      "errors": 0,
-      "screenshotStep": "更新内层 val 树",
-      "previewStepNumber": 30,
-      "embedCopy": true,
-      "customSteps": 44,
-      "customResult": 0,
-      "video": false,
-      "dragAndLabels": false
-    },
-    {
-      "page": "editorial/09-lichao",
-      "errors": 0,
-      "screenshotStep": "胜者留下 · 递归可能反超的一侧",
-      "previewStepNumber": 5,
-      "embedCopy": true,
-      "customSteps": 33,
-      "customResult": 8,
-      "video": false,
-      "dragAndLabels": false
-    },
-    {
-      "page": "index",
-      "links": 20,
-      "errors": 0
-    },
-    {
-      "page": "manim/00-intro",
-      "errors": 0,
-      "screenshotStep": "修改完成",
-      "previewStepNumber": 9,
-      "embedCopy": true,
-      "customSteps": 18,
-      "customResult": 27,
-      "video": true,
-      "dragAndLabels": false
-    },
-    {
-      "page": "manim/01-build",
-      "errors": 0,
-      "screenshotStep": "回溯 pushup",
-      "previewStepNumber": 8,
-      "embedCopy": true,
-      "customSteps": 16,
-      "customResult": 20,
-      "video": true,
-      "dragAndLabels": false
-    },
-    {
-      "page": "manim/02-point-ops",
-      "errors": 0,
-      "screenshotStep": "回溯 pushup",
-      "previewStepNumber": 11,
-      "embedCopy": true,
-      "customSteps": 19,
-      "customResult": 5,
-      "video": true,
-      "dragAndLabels": false
-    },
-    {
-      "page": "manim/03-range-query",
-      "errors": 0,
-      "screenshotStep": "完全覆盖 · 直接返回",
-      "previewStepNumber": 6,
-      "embedCopy": true,
-      "customSteps": 15,
-      "customResult": 16,
-      "video": true,
-      "dragAndLabels": false
-    },
-    {
-      "page": "manim/04-lazy-range",
-      "errors": 0,
-      "screenshotStep": "pushdown · 父标记归零",
-      "previewStepNumber": 9,
-      "embedCopy": true,
-      "customSteps": 35,
-      "customResult": 22,
-      "video": true,
-      "dragAndLabels": false
-    },
-    {
-      "page": "manim/05-dynamic-sparse",
-      "errors": 0,
-      "screenshotStep": "沿修改路径开点",
-      "previewStepNumber": 17,
-      "embedCopy": true,
-      "customSteps": 131,
-      "customResult": 5,
-      "video": true,
-      "dragAndLabels": false
-    },
-    {
-      "page": "manim/06-persistent-3d",
-      "errors": 0,
-      "screenshotStep": "复制路径 · rt[4]",
-      "previewStepNumber": 5,
-      "embedCopy": true,
-      "customSteps": 5,
-      "customResult": 11,
-      "video": true,
-      "dragAndLabels": true
-    },
-    {
-      "page": "manim/07-permanent-tag",
-      "errors": 0,
-      "screenshotStep": "计算交集长度与贡献",
-      "previewStepNumber": 14,
-      "embedCopy": true,
-      "customSteps": 26,
-      "customResult": 13,
-      "video": true,
-      "dragAndLabels": false
-    },
-    {
-      "page": "manim/08-tree-of-trees",
-      "errors": 0,
-      "screenshotStep": "更新内层 val 树",
-      "previewStepNumber": 30,
-      "embedCopy": true,
-      "customSteps": 44,
-      "customResult": 0,
-      "video": true,
-      "dragAndLabels": false
-    },
-    {
-      "page": "manim/09-lichao",
-      "errors": 0,
-      "screenshotStep": "胜者留下 · 递归可能反超的一侧",
-      "previewStepNumber": 5,
-      "embedCopy": true,
-      "customSteps": 33,
-      "customResult": 8,
-      "video": true,
-      "dragAndLabels": false
-    }
-  ],
-  "embeds": [
-    {
-      "page": "editorial/00-intro",
-      "viewports": [
-        "760x580",
-        "860x620",
-        "960x640"
-      ],
-      "presetAndStep": true,
-      "customUrl": true,
-      "switchAndFull": true,
-      "errors": 0
-    },
-    {
-      "page": "editorial/01-build",
-      "viewports": [
-        "760x580",
-        "860x620",
-        "960x640"
-      ],
-      "presetAndStep": true,
-      "customUrl": true,
-      "switchAndFull": true,
-      "errors": 0
-    },
-    {
-      "page": "editorial/02-point-ops",
-      "viewports": [
-        "760x580",
-        "860x620",
-        "960x640"
-      ],
-      "presetAndStep": true,
-      "customUrl": true,
-      "switchAndFull": true,
-      "errors": 0
-    },
-    {
-      "page": "editorial/03-range-query",
-      "viewports": [
-        "760x580",
-        "860x620",
-        "960x640"
-      ],
-      "presetAndStep": true,
-      "customUrl": true,
-      "switchAndFull": true,
-      "errors": 0
-    },
-    {
-      "page": "editorial/04-lazy-range",
-      "viewports": [
-        "760x580",
-        "860x620",
-        "960x640"
-      ],
-      "presetAndStep": true,
-      "customUrl": true,
-      "switchAndFull": true,
-      "errors": 0
-    },
-    {
-      "page": "editorial/05-dynamic-sparse",
-      "viewports": [
-        "760x580",
-        "860x620",
-        "960x640"
-      ],
-      "presetAndStep": true,
-      "customUrl": true,
-      "switchAndFull": true,
-      "errors": 0
-    },
-    {
-      "page": "editorial/06-persistent-3d",
-      "viewports": [
-        "760x580",
-        "860x620",
-        "960x640"
-      ],
-      "presetAndStep": true,
-      "customUrl": true,
-      "switchAndFull": true,
-      "errors": 0
-    },
-    {
-      "page": "editorial/07-permanent-tag",
-      "viewports": [
-        "760x580",
-        "860x620",
-        "960x640"
-      ],
-      "presetAndStep": true,
-      "customUrl": true,
-      "switchAndFull": true,
-      "errors": 0
-    },
-    {
-      "page": "editorial/08-tree-of-trees",
-      "viewports": [
-        "760x580",
-        "860x620",
-        "960x640"
-      ],
-      "presetAndStep": true,
-      "customUrl": true,
-      "switchAndFull": true,
-      "errors": 0
-    },
-    {
-      "page": "editorial/09-lichao",
-      "viewports": [
-        "760x580",
-        "860x620",
-        "960x640"
-      ],
-      "presetAndStep": true,
-      "customUrl": true,
-      "switchAndFull": true,
-      "errors": 0
-    },
-    {
-      "page": "manim/00-intro",
-      "viewports": [
-        "760x580",
-        "860x620",
-        "960x640"
-      ],
-      "presetAndStep": true,
-      "customUrl": true,
-      "switchAndFull": true,
-      "errors": 0
-    },
-    {
-      "page": "manim/01-build",
-      "viewports": [
-        "760x580",
-        "860x620",
-        "960x640"
-      ],
-      "presetAndStep": true,
-      "customUrl": true,
-      "switchAndFull": true,
-      "errors": 0
-    },
-    {
-      "page": "manim/02-point-ops",
-      "viewports": [
-        "760x580",
-        "860x620",
-        "960x640"
-      ],
-      "presetAndStep": true,
-      "customUrl": true,
-      "switchAndFull": true,
-      "errors": 0
-    },
-    {
-      "page": "manim/03-range-query",
-      "viewports": [
-        "760x580",
-        "860x620",
-        "960x640"
-      ],
-      "presetAndStep": true,
-      "customUrl": true,
-      "switchAndFull": true,
-      "errors": 0
-    },
-    {
-      "page": "manim/04-lazy-range",
-      "viewports": [
-        "760x580",
-        "860x620",
-        "960x640"
-      ],
-      "presetAndStep": true,
-      "customUrl": true,
-      "switchAndFull": true,
-      "errors": 0
-    },
-    {
-      "page": "manim/05-dynamic-sparse",
-      "viewports": [
-        "760x580",
-        "860x620",
-        "960x640"
-      ],
-      "presetAndStep": true,
-      "customUrl": true,
-      "switchAndFull": true,
-      "errors": 0
-    },
-    {
-      "page": "manim/06-persistent-3d",
-      "viewports": [
-        "760x580",
-        "860x620",
-        "960x640"
-      ],
-      "presetAndStep": true,
-      "customUrl": true,
-      "switchAndFull": true,
-      "errors": 0
-    },
-    {
-      "page": "manim/07-permanent-tag",
-      "viewports": [
-        "760x580",
-        "860x620",
-        "960x640"
-      ],
-      "presetAndStep": true,
-      "customUrl": true,
-      "switchAndFull": true,
-      "errors": 0
-    },
-    {
-      "page": "manim/08-tree-of-trees",
-      "viewports": [
-        "760x580",
-        "860x620",
-        "960x640"
-      ],
-      "presetAndStep": true,
-      "customUrl": true,
-      "switchAndFull": true,
-      "errors": 0
-    },
-    {
-      "page": "manim/09-lichao",
-      "viewports": [
-        "760x580",
-        "860x620",
-        "960x640"
-      ],
-      "presetAndStep": true,
-      "customUrl": true,
-      "switchAndFull": true,
-      "errors": 0
-    }
-  ],
-  "media": {
-    "clipsDecodedAndPlayed": 353,
-    "totalBytes": 5625317,
-    "resolution": "960x540"
+  "counts": {
+    "file": 21,
+    "http": 21,
+    "fileEmbeds": 20,
+    "httpEmbeds": 20
   },
-  "hostedMedia": {
-    "clipsDecodedAndPlayed": 353,
-    "totalBytes": 5625317,
-    "resolution": "960x540"
-  },
-  "bridge": {
-    "customInput": "17 -4",
-    "renderedSections": 4,
-    "errors": 0
-  },
-  "blogScreenshots": [
-    {
-      "screenshot": "embed-06-editorial.png",
-      "frameWidth": 860,
-      "frameHeight": 620,
-      "step": 5,
-      "crossOriginHeightMessage": true,
-      "errors": 0
-    },
-    {
-      "screenshot": "embed-08-manim.png",
-      "frameWidth": 860,
-      "frameHeight": 620,
-      "step": 30,
-      "crossOriginHeightMessage": true,
-      "errors": 0,
-      "highlightLabelPixels": {
-        "interval": 49,
-        "value": 10
+  "pages": {
+    "file": [
+      {
+        "page": "editorial/00-intro",
+        "preset0TraceMs": 1.2,
+        "preset0BakeMs": 2.7,
+        "atomicSteps": null,
+        "animationFrames": 93,
+        "backingResizes": 0,
+        "minInkPixels": 1137,
+        "minRelativeInk": 0.964,
+        "minMeanRgb": 37.533
+      },
+      {
+        "page": "editorial/01-build",
+        "preset0TraceMs": 0.2,
+        "preset0BakeMs": 0.3,
+        "atomicSteps": null,
+        "animationFrames": 93,
+        "backingResizes": 0,
+        "minInkPixels": 718,
+        "minRelativeInk": 0.993,
+        "minMeanRgb": 36.396
+      },
+      {
+        "page": "editorial/02-point-ops",
+        "preset0TraceMs": 0.7,
+        "preset0BakeMs": 1,
+        "atomicSteps": null,
+        "animationFrames": 93,
+        "backingResizes": 0,
+        "minInkPixels": 912,
+        "minRelativeInk": 0.946,
+        "minMeanRgb": 36.865
+      },
+      {
+        "page": "editorial/03-range-query",
+        "preset0TraceMs": 0.4,
+        "preset0BakeMs": 0.8,
+        "atomicSteps": null,
+        "animationFrames": 93,
+        "backingResizes": 0,
+        "minInkPixels": 1564,
+        "minRelativeInk": 1.0,
+        "minMeanRgb": 37.923
+      },
+      {
+        "page": "editorial/04-lazy-range",
+        "preset0TraceMs": 0.7,
+        "preset0BakeMs": 1.4,
+        "atomicSteps": null,
+        "animationFrames": 94,
+        "backingResizes": 0,
+        "minInkPixels": 1474,
+        "minRelativeInk": 0.991,
+        "minMeanRgb": 37.802
+      },
+      {
+        "page": "editorial/05-dynamic-sparse",
+        "preset0TraceMs": 0.9,
+        "preset0BakeMs": 1.3,
+        "atomicSteps": null,
+        "animationFrames": 93,
+        "backingResizes": 0,
+        "minInkPixels": 669,
+        "minRelativeInk": 0.929,
+        "minMeanRgb": 36.757
+      },
+      {
+        "page": "editorial/06-persistent-3d",
+        "preset0TraceMs": 0.2,
+        "preset0BakeMs": 1.1,
+        "atomicSteps": 34,
+        "animationFrames": 94,
+        "backingResizes": 0,
+        "minInkPixels": 3256,
+        "minRelativeInk": 0.995,
+        "minMeanRgb": 39.729
+      },
+      {
+        "page": "editorial/07-permanent-tag",
+        "preset0TraceMs": 0.3,
+        "preset0BakeMs": 0.4,
+        "atomicSteps": null,
+        "animationFrames": 93,
+        "backingResizes": 0,
+        "minInkPixels": 785,
+        "minRelativeInk": 0.896,
+        "minMeanRgb": 36.716
+      },
+      {
+        "page": "editorial/08-tree-of-trees",
+        "preset0TraceMs": 0.6,
+        "preset0BakeMs": 5.3,
+        "atomicSteps": null,
+        "animationFrames": 93,
+        "backingResizes": 0,
+        "minInkPixels": 3022,
+        "minRelativeInk": 1.0,
+        "minMeanRgb": 38.984
+      },
+      {
+        "page": "editorial/09-lichao",
+        "preset0TraceMs": 0.5,
+        "preset0BakeMs": 0.3,
+        "atomicSteps": null,
+        "animationFrames": 93,
+        "backingResizes": 0,
+        "minInkPixels": 752,
+        "minRelativeInk": 0.879,
+        "minMeanRgb": 37.063
+      },
+      {
+        "page": "index",
+        "links": 20
+      },
+      {
+        "page": "manim/00-intro",
+        "preset0TraceMs": 1.2,
+        "preset0BakeMs": 2.6,
+        "atomicSteps": null,
+        "animationFrames": 93,
+        "backingResizes": 0,
+        "minInkPixels": 1231,
+        "minRelativeInk": 0.973,
+        "minMeanRgb": 23.511
+      },
+      {
+        "page": "manim/01-build",
+        "preset0TraceMs": 0.2,
+        "preset0BakeMs": 0.3,
+        "atomicSteps": null,
+        "animationFrames": 94,
+        "backingResizes": 0,
+        "minInkPixels": 813,
+        "minRelativeInk": 0.995,
+        "minMeanRgb": 22.217
+      },
+      {
+        "page": "manim/02-point-ops",
+        "preset0TraceMs": 0.6,
+        "preset0BakeMs": 0.5,
+        "atomicSteps": null,
+        "animationFrames": 93,
+        "backingResizes": 0,
+        "minInkPixels": 1073,
+        "minRelativeInk": 0.975,
+        "minMeanRgb": 22.811
+      },
+      {
+        "page": "manim/03-range-query",
+        "preset0TraceMs": 0.5,
+        "preset0BakeMs": 1,
+        "atomicSteps": null,
+        "animationFrames": 93,
+        "backingResizes": 0,
+        "minInkPixels": 1859,
+        "minRelativeInk": 1.0,
+        "minMeanRgb": 24.302
+      },
+      {
+        "page": "manim/04-lazy-range",
+        "preset0TraceMs": 0.7,
+        "preset0BakeMs": 1.7,
+        "atomicSteps": null,
+        "animationFrames": 94,
+        "backingResizes": 0,
+        "minInkPixels": 1686,
+        "minRelativeInk": 0.992,
+        "minMeanRgb": 24.116
+      },
+      {
+        "page": "manim/05-dynamic-sparse",
+        "preset0TraceMs": 0.7,
+        "preset0BakeMs": 1.4,
+        "atomicSteps": null,
+        "animationFrames": 93,
+        "backingResizes": 0,
+        "minInkPixels": 745,
+        "minRelativeInk": 0.989,
+        "minMeanRgb": 22.457
+      },
+      {
+        "page": "manim/06-persistent-3d",
+        "preset0TraceMs": 0.1,
+        "preset0BakeMs": 0.9,
+        "atomicSteps": 34,
+        "animationFrames": 93,
+        "backingResizes": 0,
+        "minInkPixels": 1830,
+        "minRelativeInk": 0.991,
+        "minMeanRgb": 25.694
+      },
+      {
+        "page": "manim/07-permanent-tag",
+        "preset0TraceMs": 0.3,
+        "preset0BakeMs": 0.4,
+        "atomicSteps": null,
+        "animationFrames": 93,
+        "backingResizes": 0,
+        "minInkPixels": 976,
+        "minRelativeInk": 0.909,
+        "minMeanRgb": 22.575
+      },
+      {
+        "page": "manim/08-tree-of-trees",
+        "preset0TraceMs": 0.5,
+        "preset0BakeMs": 4.8,
+        "atomicSteps": null,
+        "animationFrames": 93,
+        "backingResizes": 0,
+        "minInkPixels": 2580,
+        "minRelativeInk": 1.0,
+        "minMeanRgb": 25.437
+      },
+      {
+        "page": "manim/09-lichao",
+        "preset0TraceMs": 0.8,
+        "preset0BakeMs": 0.3,
+        "atomicSteps": null,
+        "animationFrames": 94,
+        "backingResizes": 0,
+        "minInkPixels": 548,
+        "minRelativeInk": 0.644,
+        "minMeanRgb": 22.691
       }
-    },
-    {
-      "screenshot": "embed-04-editorial.png",
-      "frameWidth": 860,
-      "frameHeight": 620,
-      "step": 9,
-      "crossOriginHeightMessage": true,
-      "errors": 0
-    }
+    ],
+    "http": [
+      {
+        "page": "editorial/00-intro",
+        "preset0TraceMs": 1.2,
+        "preset0BakeMs": 2.7,
+        "atomicSteps": null,
+        "animationFrames": 93,
+        "backingResizes": 0,
+        "minInkPixels": 1137,
+        "minRelativeInk": 0.964,
+        "minMeanRgb": 37.533
+      },
+      {
+        "page": "editorial/01-build",
+        "preset0TraceMs": 0.4,
+        "preset0BakeMs": 0.3,
+        "atomicSteps": null,
+        "animationFrames": 94,
+        "backingResizes": 0,
+        "minInkPixels": 717,
+        "minRelativeInk": 0.992,
+        "minMeanRgb": 36.395
+      },
+      {
+        "page": "editorial/02-point-ops",
+        "preset0TraceMs": 0.6,
+        "preset0BakeMs": 0.6,
+        "atomicSteps": null,
+        "animationFrames": 94,
+        "backingResizes": 0,
+        "minInkPixels": 912,
+        "minRelativeInk": 0.946,
+        "minMeanRgb": 36.865
+      },
+      {
+        "page": "editorial/03-range-query",
+        "preset0TraceMs": 0.4,
+        "preset0BakeMs": 0.7,
+        "atomicSteps": null,
+        "animationFrames": 94,
+        "backingResizes": 0,
+        "minInkPixels": 1564,
+        "minRelativeInk": 1.0,
+        "minMeanRgb": 37.923
+      },
+      {
+        "page": "editorial/04-lazy-range",
+        "preset0TraceMs": 0.7,
+        "preset0BakeMs": 1.5,
+        "atomicSteps": null,
+        "animationFrames": 93,
+        "backingResizes": 0,
+        "minInkPixels": 1474,
+        "minRelativeInk": 0.991,
+        "minMeanRgb": 37.802
+      },
+      {
+        "page": "editorial/05-dynamic-sparse",
+        "preset0TraceMs": 0.9,
+        "preset0BakeMs": 1.1,
+        "atomicSteps": null,
+        "animationFrames": 94,
+        "backingResizes": 0,
+        "minInkPixels": 669,
+        "minRelativeInk": 0.929,
+        "minMeanRgb": 36.757
+      },
+      {
+        "page": "editorial/06-persistent-3d",
+        "preset0TraceMs": 0.1,
+        "preset0BakeMs": 0.9,
+        "atomicSteps": 34,
+        "animationFrames": 94,
+        "backingResizes": 0,
+        "minInkPixels": 3256,
+        "minRelativeInk": 0.995,
+        "minMeanRgb": 39.729
+      },
+      {
+        "page": "editorial/07-permanent-tag",
+        "preset0TraceMs": 0.4,
+        "preset0BakeMs": 0.3,
+        "atomicSteps": null,
+        "animationFrames": 94,
+        "backingResizes": 0,
+        "minInkPixels": 785,
+        "minRelativeInk": 0.896,
+        "minMeanRgb": 36.716
+      },
+      {
+        "page": "editorial/08-tree-of-trees",
+        "preset0TraceMs": 0.5,
+        "preset0BakeMs": 5,
+        "atomicSteps": null,
+        "animationFrames": 93,
+        "backingResizes": 0,
+        "minInkPixels": 3022,
+        "minRelativeInk": 1.0,
+        "minMeanRgb": 38.984
+      },
+      {
+        "page": "editorial/09-lichao",
+        "preset0TraceMs": 0.5,
+        "preset0BakeMs": 0.3,
+        "atomicSteps": null,
+        "animationFrames": 93,
+        "backingResizes": 0,
+        "minInkPixels": 752,
+        "minRelativeInk": 0.879,
+        "minMeanRgb": 37.062
+      },
+      {
+        "page": "index",
+        "links": 20
+      },
+      {
+        "page": "manim/00-intro",
+        "preset0TraceMs": 1.3,
+        "preset0BakeMs": 2.7,
+        "atomicSteps": null,
+        "animationFrames": 92,
+        "backingResizes": 0,
+        "minInkPixels": 1231,
+        "minRelativeInk": 0.973,
+        "minMeanRgb": 23.511
+      },
+      {
+        "page": "manim/01-build",
+        "preset0TraceMs": 0.3,
+        "preset0BakeMs": 0.3,
+        "atomicSteps": null,
+        "animationFrames": 93,
+        "backingResizes": 0,
+        "minInkPixels": 813,
+        "minRelativeInk": 0.995,
+        "minMeanRgb": 22.218
+      },
+      {
+        "page": "manim/02-point-ops",
+        "preset0TraceMs": 0.6,
+        "preset0BakeMs": 0.6,
+        "atomicSteps": null,
+        "animationFrames": 93,
+        "backingResizes": 0,
+        "minInkPixels": 1073,
+        "minRelativeInk": 0.975,
+        "minMeanRgb": 22.811
+      },
+      {
+        "page": "manim/03-range-query",
+        "preset0TraceMs": 0.5,
+        "preset0BakeMs": 0.9,
+        "atomicSteps": null,
+        "animationFrames": 93,
+        "backingResizes": 0,
+        "minInkPixels": 1859,
+        "minRelativeInk": 1.0,
+        "minMeanRgb": 24.302
+      },
+      {
+        "page": "manim/04-lazy-range",
+        "preset0TraceMs": 0.7,
+        "preset0BakeMs": 1.4,
+        "atomicSteps": null,
+        "animationFrames": 93,
+        "backingResizes": 0,
+        "minInkPixels": 1686,
+        "minRelativeInk": 0.992,
+        "minMeanRgb": 24.116
+      },
+      {
+        "page": "manim/05-dynamic-sparse",
+        "preset0TraceMs": 0.8,
+        "preset0BakeMs": 1.3,
+        "atomicSteps": null,
+        "animationFrames": 94,
+        "backingResizes": 0,
+        "minInkPixels": 745,
+        "minRelativeInk": 0.989,
+        "minMeanRgb": 22.457
+      },
+      {
+        "page": "manim/06-persistent-3d",
+        "preset0TraceMs": 0.2,
+        "preset0BakeMs": 1.2,
+        "atomicSteps": 34,
+        "animationFrames": 93,
+        "backingResizes": 0,
+        "minInkPixels": 1830,
+        "minRelativeInk": 0.991,
+        "minMeanRgb": 25.694
+      },
+      {
+        "page": "manim/07-permanent-tag",
+        "preset0TraceMs": 0.4,
+        "preset0BakeMs": 0.5,
+        "atomicSteps": null,
+        "animationFrames": 93,
+        "backingResizes": 0,
+        "minInkPixels": 976,
+        "minRelativeInk": 0.909,
+        "minMeanRgb": 22.575
+      },
+      {
+        "page": "manim/08-tree-of-trees",
+        "preset0TraceMs": 0.5,
+        "preset0BakeMs": 4.9,
+        "atomicSteps": null,
+        "animationFrames": 93,
+        "backingResizes": 0,
+        "minInkPixels": 2580,
+        "minRelativeInk": 1.0,
+        "minMeanRgb": 25.437
+      },
+      {
+        "page": "manim/09-lichao",
+        "preset0TraceMs": 0.5,
+        "preset0BakeMs": 0.3,
+        "atomicSteps": null,
+        "animationFrames": 93,
+        "backingResizes": 0,
+        "minInkPixels": 548,
+        "minRelativeInk": 0.644,
+        "minMeanRgb": 22.691
+      }
+    ],
+    "fileEmbeds": [
+      {
+        "page": "editorial/00-intro",
+        "viewport": "860x620"
+      },
+      {
+        "page": "editorial/01-build",
+        "viewport": "860x620"
+      },
+      {
+        "page": "editorial/02-point-ops",
+        "viewport": "860x620"
+      },
+      {
+        "page": "editorial/03-range-query",
+        "viewport": "860x620"
+      },
+      {
+        "page": "editorial/04-lazy-range",
+        "viewport": "860x620"
+      },
+      {
+        "page": "editorial/05-dynamic-sparse",
+        "viewport": "860x620"
+      },
+      {
+        "page": "editorial/06-persistent-3d",
+        "viewport": "860x620"
+      },
+      {
+        "page": "editorial/07-permanent-tag",
+        "viewport": "860x620"
+      },
+      {
+        "page": "editorial/08-tree-of-trees",
+        "viewport": "860x620"
+      },
+      {
+        "page": "editorial/09-lichao",
+        "viewport": "860x620"
+      },
+      {
+        "page": "manim/00-intro",
+        "viewport": "860x620"
+      },
+      {
+        "page": "manim/01-build",
+        "viewport": "860x620"
+      },
+      {
+        "page": "manim/02-point-ops",
+        "viewport": "860x620"
+      },
+      {
+        "page": "manim/03-range-query",
+        "viewport": "860x620"
+      },
+      {
+        "page": "manim/04-lazy-range",
+        "viewport": "860x620"
+      },
+      {
+        "page": "manim/05-dynamic-sparse",
+        "viewport": "860x620"
+      },
+      {
+        "page": "manim/06-persistent-3d",
+        "viewport": "860x620"
+      },
+      {
+        "page": "manim/07-permanent-tag",
+        "viewport": "860x620"
+      },
+      {
+        "page": "manim/08-tree-of-trees",
+        "viewport": "860x620"
+      },
+      {
+        "page": "manim/09-lichao",
+        "viewport": "860x620"
+      }
+    ],
+    "httpEmbeds": [
+      {
+        "page": "editorial/00-intro",
+        "viewport": "860x620"
+      },
+      {
+        "page": "editorial/01-build",
+        "viewport": "860x620"
+      },
+      {
+        "page": "editorial/02-point-ops",
+        "viewport": "860x620"
+      },
+      {
+        "page": "editorial/03-range-query",
+        "viewport": "860x620"
+      },
+      {
+        "page": "editorial/04-lazy-range",
+        "viewport": "860x620"
+      },
+      {
+        "page": "editorial/05-dynamic-sparse",
+        "viewport": "860x620"
+      },
+      {
+        "page": "editorial/06-persistent-3d",
+        "viewport": "860x620"
+      },
+      {
+        "page": "editorial/07-permanent-tag",
+        "viewport": "860x620"
+      },
+      {
+        "page": "editorial/08-tree-of-trees",
+        "viewport": "860x620"
+      },
+      {
+        "page": "editorial/09-lichao",
+        "viewport": "860x620"
+      },
+      {
+        "page": "manim/00-intro",
+        "viewport": "860x620"
+      },
+      {
+        "page": "manim/01-build",
+        "viewport": "860x620"
+      },
+      {
+        "page": "manim/02-point-ops",
+        "viewport": "860x620"
+      },
+      {
+        "page": "manim/03-range-query",
+        "viewport": "860x620"
+      },
+      {
+        "page": "manim/04-lazy-range",
+        "viewport": "860x620"
+      },
+      {
+        "page": "manim/05-dynamic-sparse",
+        "viewport": "860x620"
+      },
+      {
+        "page": "manim/06-persistent-3d",
+        "viewport": "860x620"
+      },
+      {
+        "page": "manim/07-permanent-tag",
+        "viewport": "860x620"
+      },
+      {
+        "page": "manim/08-tree-of-trees",
+        "viewport": "860x620"
+      },
+      {
+        "page": "manim/09-lichao",
+        "viewport": "860x620"
+      }
+    ]
+  },
+  "sampledAnimationFrames": 3731,
+  "blogScreenshots": [
+    "C:\\Users\\jmx18\\.gemini\\antigravity-cli\\brain\\3d11267c-a1d6-499e-90ce-cdda1550393e\\scratch\\embed-shots\\embed-06-editorial.png",
+    "C:\\Users\\jmx18\\.gemini\\antigravity-cli\\brain\\3d11267c-a1d6-499e-90ce-cdda1550393e\\scratch\\embed-shots\\embed-08-manim.png",
+    "C:\\Users\\jmx18\\.gemini\\antigravity-cli\\brain\\3d11267c-a1d6-499e-90ce-cdda1550393e\\scratch\\embed-shots\\embed-04-editorial.png"
   ],
-  "loopbackBridgeButton": true,
-  "screenshots": 21,
-  "screenshotFiles": [
+  "screenshots": [
     "00-intro-editorial.png",
     "00-intro-manim.png",
     "01-build-editorial.png",
@@ -775,6 +659,10 @@
     "09-lichao-manim.png",
     "index.png"
   ],
-  "markdownScreenshotLinks": 20,
+  "assets": {
+    "protectedFiles": 8,
+    "markdownScreenshotLinks": 20,
+    "mp4Files": 0
+  },
   "failures": []
 }

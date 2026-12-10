@@ -172,28 +172,15 @@ while (q--) {
 
 ## 3. 可视化使用与 `lesson.md` 嵌入
 
-从 [可视化总览](visualizers/index.html) 选择模块和版本。两版都可选预设、输入自定义命令和逐步播放。点击截图打开网页后，用 `←` / `→` 步进、空格播放或暂停，也可用进度条和倍速控件。主席树页面可拖拽旋转、缩放和切换视角。
+[线段树总览](visualizers/index.html)覆盖 10 个模块。两版均采用 [Catppuccin Mocha](https://catppuccin.com/palette/)，在浏览器中预计算步骤和几何关键帧，通过支持高分屏的 Canvas 插值播放。每章有三个教学预设，也可点「输入」运行自己的数据。用方向键、进度条或播放栏按需步进，空格播放或暂停。
 
-| 版本 | 适合的授课方式 | 取舍 |
-| --- | --- | --- |
-| 澄墨纸白 | 边讲边修改输入，板演递归路径、结点和、懒标记与版本差分。 | 全程交互，使用纸白 SVG 或 Canvas 图形。 |
-| Manim 3Blue1Brown | 使用 Manim 预渲染的精选预设，逐步重播生成的动画。课堂临时出题时可点「立即运行」，继续用同一套输入和播放控制。 | 精选预设无需安装即可播放。实时引擎即时计算自定义输入。将自定义输入渲染成 Manim 影片需要 Python 依赖和本机渲染时间。 |
+- **几何版**使用 Base 背景、球体着色和约 220 ms 的几何过渡。
+- **动效版**使用 Crust 背景和微网格，约 480 ms 的过渡包含沿路径绘线、节点光环和数值传递光点。
+- **主席树**沿复制路径逐步展示根节点、跨层复用虚线、新子节点与实线、叶子赋值和逐层 `pushup`。可拖拽旋转、滚轮缩放、切换视角和比较版本。
 
-Python Manim Community 按算法轨迹构造图形和动画。每一步通过 `next_section` 建独立章节，`--save_sections` 输出 MP4，网页用 `<video>` 按步加载对应片段。中文和数学符号由 Pango 渲染，主席树影片用 `ThreeDScene` 的空间运镜。
+两版均可通过 `file://` 直接打开。下方 20 条 Markdown 可贴到讲义对应小节，从截图跳到演示页面。
 
-如需把自定义输入渲染成影片，在仓库根目录安装 Python 依赖，确认 `ffmpeg` 已可从命令行调用，再运行以下命令。也可单独启动本地服务，在 Manim 网页点击「真 Manim 后台渲染」。网页会在生成后加载分节，输入区可复制同一组输入的 CLI 命令。
-
-```powershell
-python -m pip install -r manim_scenes/requirements.txt
-python manim_scenes/render.py 01-build --input "2 7 9"
-python manim_scenes/server.py
-```
-
-多行操作也可以保存在 UTF-8 的 `my-input.json`。例如 `{ "module": "04-lazy-range", "input": "1 2 3 4", "ops": "RANGE 1 4 3\nQ 2 3" }`。运行 `python manim_scenes/render.py --json my-input.json --output my-clips` 后，就可在 `my-clips` 中查看生成的 MP4。
-
-两版网页和已随仓库提供的 MP4 可通过 `file://` 直接打开。把下面任意一条 Markdown 放到 `lesson.md` 对应小节，外层链接指向 HTML，里面的图片指向同一模块、同一版本的预览截图。在本地 Markdown 预览中点击截图即可打开。若预览器对本地链接有自己的安全策略，可以直接从文件管理器打开目标 HTML。
-
-### 澄墨纸白版
+### 几何版
 
 ```markdown
 [![引入 · 前缀和与线段树](visualizers/screenshots/00-intro-editorial.png)](visualizers/editorial/00-intro.html)
@@ -208,7 +195,7 @@ python manim_scenes/server.py
 [![李超线段树](visualizers/screenshots/09-lichao-editorial.png)](visualizers/editorial/09-lichao.html)
 ```
 
-### Manim 3Blue1Brown 版
+### 动效版
 
 ```markdown
 [![引入 · 前缀和与线段树](visualizers/screenshots/00-intro-manim.png)](visualizers/manim/00-intro.html)
@@ -225,7 +212,7 @@ python manim_scenes/server.py
 
 ## 4. 网站与个人博客部署指南
 
-`visualizers/` 是可直接发布的静态目录。上传时保留其中的页面、`assets/`、`manim/media/` 和 `screenshots/` 的位置。发布到域名根目录或博客子路径都可以，网页会用相对路径加载样式、脚本和影片。公网 Manim 页面直接播放已发布的预设影片，自定义输入即时切换到实时引擎。本地 Python 渲染按钮继续在 `file://` 与本机 HTTP 页面使用。
+`visualizers/` 是可直接发布的静态目录。保留两版页面、`assets/` 和 `screenshots/` 的相对位置，即可发布到站点根目录或博客子路径。
 
 ### GitHub Pages
 
@@ -249,14 +236,14 @@ python manim_scenes/server.py
 
 ### 在文章中嵌入
 
-在已部署模块的正常页面选择预设或运行自定义输入，跳到希望分享的步骤，再点「复制博客嵌入代码」。粘贴到支持原生 HTML 的 Markdown 文章中。若渲染器会过滤 `<iframe>`，可用同一段 HTML 制作主题组件或短代码。网页上复制出的代码带有当前部署的绝对地址。本地 `file://` 页面复制出的 `./visualizers/…` 从文章网址解析，可将 `visualizers/` 放到该网址对应目录，或将 `src` 改为已发布的 HTTPS 地址。
+在已部署模块的正常页面选择预设或运行自定义输入，跳到希望分享的步骤，再点「嵌入」。粘贴到支持原生 HTML 的 Markdown 文章中。若渲染器会过滤 `<iframe>`，可用同一段 HTML 制作主题组件或短代码。网页上复制出的代码带有当前部署的绝对地址。本地 `file://` 页面复制出的 `./visualizers/…` 从文章网址解析，可将 `visualizers/` 放到该网址对应目录，或将 `src` 改为已发布的 HTTPS 地址。
 
-下面的示例让二维树套树从第 30 步以 Manim 影片打开。替换 `src` 中的部署地址即可。
+下面的示例让二维树套树从第 30 步以动效版打开。替换 `src` 中的部署地址即可。
 
 ```html
 <iframe
   id="segtree-viz"
-  src="https://blog.example.com/notes/visualizers/manim/08-tree-of-trees.html?embed=1&amp;preset=0&amp;step=30&amp;engine=video"
+  src="https://blog.example.com/notes/visualizers/manim/08-tree-of-trees.html?embed=1&amp;preset=0&amp;step=30"
   title="二维树套树交互演示"
   height="620"
   loading="lazy"
@@ -273,7 +260,6 @@ python manim_scenes/server.py
 | `input` | 初始数组或值域，也可以是网格尺寸。例 `1 2 3 4`、`8`、`4x4`。 |
 | `ops` | 自定义操作序列，每行一条命令。使用 `URLSearchParams` 编码空格、换行和其他字符。 |
 | `mode=basic` 或 `mode=full` | 仅用于 `07-permanent-tag`。配合 `input=4` 或 `input=8` 选择模式与区间长度。 |
-| `engine=video` 或 `engine=live` | 仅用于 Manim 版。`video` 优先播放对应预设的已发布影片，找不到匹配影片时自动使用实时引擎。`live` 直接使用实时引擎。 |
 
 用 `URLSearchParams` 生成自定义演示链接，便于输入多行命令。以下示例可运行在浏览器控制台，得到的 URL 可放入 iframe 的 `src`。手写 HTML 属性时用 `&amp;` 分隔查询参数。
 
@@ -285,7 +271,6 @@ demo.search = new URLSearchParams({
   mode: 'full',
   ops: 'RANGE 1 8 3\nQ 2 6',
   step: '3',
-  engine: 'live',
 }).toString();
 console.log(demo.href);
 ```

@@ -1,4 +1,4 @@
-/* The same deterministic traces drive the browser and the Manim renderer. */
+/* Deterministic algorithm traces shared by both Canvas editions. */
 (() => {
   'use strict';
 
@@ -136,6 +136,7 @@
       steps,
       operation(value) { op = value.text; },
       add(title, detail, state = {}) { steps.push(clone({title,detail,domain,mode,op,...state})); },
+      snapshot(state) { steps.push({domain,mode,op,...state}); },
     };
   }
 
@@ -291,28 +292,72 @@
     const roots = [base];
     let allocated = 0;
     const size = flatten(base).length;
-    const emit = (title,detail,pair,extra) => out.add(title,detail,{roots,pair,allocated,fullCopy:(roots.length-1)*size,...extra});
-    emit('rt[0] · 空版本', '底层展示未分配的零哨兵结构。第一次插入将复制一条链。',[0,0]);
+    const ref = node => ({v:node.version,h:node.h});
+    const cover = (node,l,r) => {
+      if (!overlap(node.l,node.r,l,r)) return [];
+      if (covered(node,l,r)) return [ref(node)];
+      return children(node).flatMap(child => cover(child,l,r));
+    };
+    const emit = (event,pair,formula,extra) => out.snapshot({
+      event,pair,formula,roots:[...roots],allocated,fullCopy:(roots.length-1)*size,...extra,
+    });
+    emit('base',[0,0],'rt[0] = 0');
     for (const op of ops) {
       out.operation(op);
       if (op.name === 'ADD') {
         const [pos,delta] = op.args;
         const version = roots.length;
-        function update(old) {
+        const pair = [version-1,version];
+        const previous = roots.at(-1);
+        function copyNode(old) {
           allocated++;
-          const copy = {...old,version,sum:old.sum+delta};
-          if (old.left && pos <= old.left.r) copy.left = update(old.left);
-          else if (old.right) copy.right = update(old.right);
-          return copy;
+          const {left,right,...node} = old;
+          return {...node,version};
         }
-        roots.push(update(roots.at(-1)));
-        emit(`复制路径 · rt[${version}]`, `位置 ${pos} 加 ${delta}。沿路径复制 ${1+Math.log2(domain)} 个节点，其余分支复用旧版。`,[version-1,version]);
+        // Every edit replaces the active path, so earlier frames retain their exact graph.
+        function descend(old,path,read,write) {
+          let current = read();
+          if (!old.left) {
+            const value = current.sum + delta;
+            write({...current,sum:value});
+            emit('leaf',pair,`a[${pos}] = ${current.sum} + (${delta}) = ${value}`,{pulseNode:ref(current)});
+            return;
+          }
+          const side = pos <= old.left.r ? 'left' : 'right';
+          const other = side === 'left' ? 'right' : 'left';
+          const shared = old[other];
+          const from = ref(current);
+          current = {...current,[other]:shared};
+          write(current);
+          emit('reuse',pair,`${other === 'left' ? 'ls' : 'rs'}[${path}] → rt[${shared.version}]${interval(shared)}`,{
+            newEdge:{from,to:ref(shared),shared:true},
+          });
+          const child = copyNode(old[side]);
+          write({...current,[side]:child});
+          emit('link',pair,`rt[${version}]${interval(current)} → ${interval(child)}`,{
+            newNode:ref(child),newEdge:{from,to:ref(child),shared:false},
+          });
+          descend(old[side],child.h,() => read()[side],node => write({...read(),[side]:node}));
+          current = read();
+          const {left,right} = current;
+          const value = left.sum + right.sum;
+          write({...current,sum:value});
+          emit('pushup',pair,`v${interval(current)} = ${left.sum} + ${right.sum} = ${value}`,{
+            pulseNode:from,pushup:[ref(left),ref(right)],result:path === 1 ? value : undefined,
+          });
+        }
+        const root = copyNode(previous);
+        roots.push(root);
+        emit('root',pair,`rt[${version}] ← rt[${version-1}]`,{newNode:ref(root)});
+        descend(previous,1,() => roots[version],node => { roots[version] = node; });
       } else {
         const [l,r,L,R] = op.args;
         const pair = [l-1,r];
         const newer = difference(roots[r],L,R);
         const older = difference(roots[l-1],L,R);
-        emit('版本差分', `在 [${L}, ${R}] 上比较 rt[${r}] 与 rt[${l-1}]，提取第 ${l} 到 ${r} 次更新的贡献。`, pair, {range:[L,R],formula:`${newer} − ${older} = ${newer-older}`,result:newer-older});
+        emit('query',pair,`rt[${r}] − rt[${l-1}] = ${newer} − ${older} = ${newer-older}`,{
+          range:[L,R],hits:[...cover(roots[r],L,R),...cover(roots[l-1],L,R)],result:newer-older,
+        });
       }
     }
   }
@@ -379,30 +424,33 @@
   function treeOfTrees({domain,ops},out) {
     const outer = tree(1,domain);
     const internal = Object.fromEntries(flatten(outer).map(node => [node.h,{val:tree(1,domain),tag:tree(1,domain)}]));
-    const grid = Array.from({length:domain},() => Array(domain).fill(0));
-    const allInner = () => Object.fromEntries(Object.entries(internal).map(([h,inner]) => [h,{val:nodes(inner.val),tag:nodes(inner.tag)}]));
-    const snapshot = () => ({nodes:nodes(outer),inner:allInner(),grid});
-    out.add('二维零矩阵', '点选任一个 X 节点，查看它的两棵 Y 树。', {...snapshot(),focus:1});
+    let grid = Array.from({length:domain},() => Array(domain).fill(0));
+    let inner = Object.fromEntries(Object.entries(internal).map(([h,trees]) => [h,{val:nodes(trees.val),tag:nodes(trees.tag)}]));
+    const outerNodes = nodes(outer);
+    const snapshot = () => ({nodes:outerNodes,inner,grid});
+    out.snapshot({title:'二维零矩阵',detail:'点选任一个 X 节点，查看它的两棵 Y 树。',...snapshot(),focus:1});
     for (const op of ops) {
       out.operation(op);
       const [x1,x2,y1,y2,delta] = op.args;
       const update = op.name === 'RECT';
       const marks = {};
       const selection = [x1,x2,y1,y2];
-      const emit = (title,detail,node,extra) => out.add(title,detail,{...snapshot(),marks,selection,focus:node?.h ?? 1,...extra});
-      if (update) for (let x=x1; x<=x2; x++) for (let y=y1; y<=y2; y++) grid[x-1][y-1] += delta;
+      const emit = (title,detail,node,extra) => out.snapshot({title,detail,...snapshot(),marks:{...marks},selection,focus:node?.h ?? 1,...extra});
+      if (update) grid = grid.map((row,x) => x+1 < x1 || x+1 > x2 ? row :
+        row.map((value,y) => y+1 >= y1 && y+1 <= y2 ? value+delta : value));
       function visit(node) {
         const count = overlap(node.l,node.r,x1,x2);
         if (!count) return 0;
         const full = covered(node,x1,x2);
-        const inner = internal[node.h];
+        const trees = internal[node.h];
         mark(marks,node,full ? 'green' : 'blue');
         if (update) {
           function updateInner(field,amount) {
             const innerMarks = {};
-            tagAdd(inner[field],y1,y2,amount,(yn,len,last) => {
+            tagAdd(trees[field],y1,y2,amount,(yn,len,last) => {
               innerMarks[yn.h] = last ? 'amber' : 'blue';
-              emit(`更新内层 ${field} 树`, `X ${interval(node)} 覆盖 ${count} 行，Y ${interval(yn)} 累计区间和${last ? '并保留 tag' : ''}，每列增量 ${amount}。`,node,{field,innerMarks,formula:`val += ${len} × ${amount}${last ? `     tag += ${amount}` : ''}`});
+              inner = {...inner,[node.h]:{...inner[node.h],[field]:nodes(trees[field])}};
+              emit(`更新内层 ${field} 树`, `X ${interval(node)} 覆盖 ${count} 行，Y ${interval(yn)} 累计区间和${last ? '并保留 tag' : ''}，每列增量 ${amount}。`,node,{field,innerMarks:{...innerMarks},formula:`val += ${len} × ${amount}${last ? `     tag += ${amount}` : ''}`});
             });
           }
           updateInner('val',count*delta);
@@ -411,13 +459,13 @@
           return 0;
         }
         const innerMarks = {};
-        if (full) return tagRead(inner.val,y1,y2,(yn,len,last) => {
+        if (full) return tagRead(trees.val,y1,y2,(yn,len,last) => {
           innerMarks[yn.h] = last ? 'green' : 'blue';
-          emit('查询内层 val 树', `X ${interval(node)} 完全覆盖，读取 Y ${interval(yn)} 在 ${len} 列上的更新和。`,node,{field:'val',innerMarks});
+          emit('查询内层 val 树', `X ${interval(node)} 完全覆盖，读取 Y ${interval(yn)} 在 ${len} 列上的更新和。`,node,{field:'val',innerMarks:{...innerMarks}});
         });
-        const perRow = tagRead(inner.tag,y1,y2,(yn,len,last) => {
+        const perRow = tagRead(trees.tag,y1,y2,(yn,len,last) => {
           innerMarks[yn.h] = last ? 'green' : 'blue';
-          emit('查询内层 tag 树', `X ${interval(node)} 覆盖 ${count} 行，读取 Y ${interval(yn)} 在 ${len} 列上的每行增量。`,node,{field:'tag',innerMarks});
+          emit('查询内层 tag 树', `X ${interval(node)} 覆盖 ${count} 行，读取 Y ${interval(yn)} 在 ${len} 列上的每行增量。`,node,{field:'tag',innerMarks:{...innerMarks}});
         });
         const local = children(node).reduce((total,child) => total+visit(child),0);
         return perRow*count+local;
