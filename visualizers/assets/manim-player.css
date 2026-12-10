@@ -1,0 +1,7 @@
+body[data-version=manim] {
+  color-scheme:dark;
+  --bg:#0E1117; --surface:#151B24; --edge:#2B3748; --ink:#ECEFF4; --quiet:#BCC6D7; --muted:#A2ADC1;
+  --blue:#58C4DD; --green:#83C167; --amber:#F7C948; --red:#FC6255; --teal:#5CD0B3;
+  --wash:#21303B; --accent:#58C4DD; --field:#101721;
+}
+body[data-version=manim] .plane { background:#0E1117; }
