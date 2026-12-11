@@ -1,28 +1,24 @@
 (() => {
   'use strict';
-  const {modules,trace,difference} = VizModel;
   const $ = id => document.getElementById(id);
   const id = document.body.dataset.module;
-  const motion = document.body.dataset.version === 'manim';
-  const edition = motion ? 'manim' : 'editorial';
-  const alternate = motion ? 'editorial' : 'manim';
-  const details = modules[id];
-
-  if (!details) {
-    $('modules').innerHTML = Object.entries(modules).map(([key,module]) => `<li>
-      <span class="module-number">${key.slice(0,2)}</span><span class="module-title">${module.title}</span>
-      <a href="./editorial/${key}.html" aria-label="${module.title} · 几何">几何</a>
-      <a href="./manim/${key}.html" aria-label="${module.title} · 动效">动效</a>
-    </li>`).join('');
+  const themed = path => `${path}?theme=${VizThemes.name}`;
+  if (!id) {
+    const cards = [...document.querySelectorAll('.gallery-card')].map(card => [card,card.getAttribute('href')]);
+    const syncCards = () => { for (const [card,path] of cards) card.href = themed(path); };
+    VizThemes.mount($('theme-control'));
+    window.addEventListener('segtree-theme',syncCards);
+    syncCards();
     return;
   }
 
+  const {modules,trace,difference} = VizModel;
+  const details = modules[id];
   const query = new URLSearchParams(location.search);
   const embed = query.get('embed') === '1';
   const persistent = id === '06-persistent-3d';
   const outer = id === '08-tree-of-trees';
   document.body.dataset.embed = String(embed);
-  const alternateLabel = motion ? '几何版' : '动效版';
   const views = [['3d','立体'],['front','正视'],['top','俯视']];
   const viewControls = persistent ? `<div class="views" aria-label="视角">${views.map(([key,label]) =>
     `<button id="view-${key}" type="button" aria-pressed="${key === '3d'}">${label}</button>`).join('')}</div>` : '';
@@ -34,15 +30,15 @@
 
   $('app').innerHTML = `
     ${embed ? `<header class="embed-bar"><h1>${details.title}</h1>
-      <a id="embed-switch">${motion ? '几何' : '动效'}</a>
+      <div id="theme-control"></div>
       <a id="embed-full" target="_blank" rel="noopener" aria-label="新窗口打开">↗</a>
     </header>` : `<header class="top">
-      <div class="title"><a class="back" href="../index.html" aria-label="返回总览">←</a><h1>${details.title}</h1></div>
+      <div class="title"><a class="back" href="./index.html" aria-label="返回总览">←</a><h1>${details.title}</h1></div>
       <div class="actions">
         <select id="preset" aria-label="教学预设">${presetOptions}<option value="custom" hidden>自定义</option></select>
         <button id="input-toggle" type="button" aria-expanded="false" aria-controls="custom">输入</button>
         ${viewControls}
-        <a id="alternate">${alternateLabel}</a>
+        <div id="theme-control"></div>
         <button id="copy-embed" type="button">嵌入</button>
       </div>
     </header>`}
@@ -80,9 +76,10 @@
     </div>`}`;
 
   const canvas = $(canvasId);
-  const player = persistent ? PersistentCanvas.attach(canvas,motion,view => {
+  const player = persistent ? PersistentCanvas.attach(canvas,view => {
     for (const [key] of views) $(`view-${key}`).setAttribute('aria-pressed',String(key === view));
-  }) : VizDiagram.attach(canvas,motion,id);
+  }) : VizDiagram.attach(canvas,id);
+  VizThemes.mount($('theme-control'));
   const presetField = $('preset'), initial = $('initial'), ops = $('operations'), drawer = $('custom');
   const progress = $('progress'), speed = $('speed'), play = $('play'), count = $('step-count');
   const pad = value => String(value).padStart(2,'0');
@@ -130,12 +127,12 @@
     if (frame) params.set('embed','1');
     for (const [key,value] of Object.entries(activeInput)) if (value !== '') params.set(key,value);
     params.set('step',index+1);
+    params.set('theme',VizThemes.name);
     return params;
   }
   function syncLinks() {
-    const path = `../${alternate}/${id}.html`;
-    $(embed ? 'embed-switch' : 'alternate').href = `${path}?${shareParams(embed)}`;
     if (embed) $('embed-full').href = `./${id}.html?${shareParams(false)}`;
+    else document.querySelector('.back').href = themed('./index.html');
   }
   function show(next) {
     index = Math.max(0,Math.min(steps.length-1,next));
@@ -245,7 +242,7 @@
   }
   async function copyEmbed() {
     const escape = value => value.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;');
-    const src = location.protocol === 'file:' ? `./visualizers/${edition}/${id}.html` : location.origin+location.pathname;
+    const src = location.protocol === 'file:' ? `./visualizers/${id}.html` : location.origin+location.pathname;
     const panel = $('copy-panel'), field = $('embed-code'), status = $('embed-copy-status');
     field.value = `<iframe src="${escape(src+'?'+shareParams(true))}" title="${escape(details.title)}" width="100%" height="620" loading="lazy" style="display:block;border:0"></iframe>`;
     panel.hidden = false;
@@ -349,6 +346,7 @@
     }
   });
   initialize();
+  window.addEventListener('segtree-theme',syncLinks);
   if (embed && window.parent !== window) {
     let lastHeight;
     const notify = () => {

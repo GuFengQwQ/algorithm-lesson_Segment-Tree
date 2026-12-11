@@ -1,7 +1,7 @@
 /* Persistent version planes and copy-on-write paths in perspective. */
 (() => {
   'use strict';
-  const {colors:C,mix,clamp,arc,glyph,sphere,frame} = VizCanvas;
+  const {colors:C,mix,tone,pigment,clamp,arc,glyph,sphere,frame} = VizCanvas;
   const palette = [C.quiet,C.blue,C.green,C.peach,C.mauve,C.red,C.sapphire];
   const layerColor = v => palette[v ? 1+(v-1)%(palette.length-1) : 0];
   const gap = 1.12;
@@ -71,10 +71,10 @@
     });
   }
 
-  function attach(canvas,motion,onView) {
+  function attach(canvas,onView) {
     const camera = {...views['3d']}, target = {...camera};
     let drag, lastTick = 0, pair;
-    const player = VizCanvas.attach(canvas,motion,{
+    const player = VizCanvas.attach(canvas,{
       tick(now) {
         const fraction = 1-Math.exp(-clamp(now-lastTick,8,40)/67);
         lastTick = now;
@@ -87,6 +87,7 @@
         return moving;
       },
       paint(ctx,marks,step,w,h) {
+        const dark = VizThemes.dark, colors = VizThemes.colors;
         const {yaw,pitch,zoom} = camera;
         const cp = Math.cos(pitch), sp = Math.sin(pitch), cy = Math.cos(yaw), sy = Math.sin(yaw);
         const rail = clamp(w*.085,48,100);
@@ -109,32 +110,34 @@
         const planes = marks.filter(m => m.type === 'plane')
           .map(m => ({...m,center:project(point(0,m.y,0))})).sort((a,b) => a.center.depth-b.center.depth || a.v-b.v);
         for (const plane of planes) {
-          const {v,center,stroke,progress=1,alpha=1} = plane;
+          const {v,center,progress=1,alpha=1} = plane;
+          const tint = pigment(plane.stroke);
           const active = selected.includes(v);
           ctx.globalAlpha = alpha*progress;
           const corners = plane.corners.map(project);
           ctx.beginPath();
           corners.forEach((p,i) => i ? ctx.lineTo(p.x,p.y) : ctx.moveTo(p.x,p.y)); ctx.closePath();
           const gradient = ctx.createLinearGradient(corners[0].x,corners[0].y,corners[2].x,corners[2].y);
-          gradient.addColorStop(0,stroke+(active ? '22' : '0f'));
-          gradient.addColorStop(1,stroke+(active ? '09' : '06'));
+          gradient.addColorStop(0,tint+(active ? '20' : '12'));
+          gradient.addColorStop(1,dark ? tint+'08' : tone('#ffffff',tint,.4)+'26');
           ctx.fillStyle = gradient; ctx.fill();
-          ctx.strokeStyle = stroke+(active ? 'a0' : '56'); ctx.lineWidth = active ? 1.15 : .8; ctx.stroke();
-          for (const [a,b] of plane.grid) line(project(a),project(b),stroke+(active ? '30' : '20'),.65);
-          line(corners[2],corners[3],stroke+(active ? 'af' : '66'),1.2);
-          labels.push({v,y:center.y,stroke,active,alpha:alpha*progress});
+          ctx.strokeStyle = tint+(active ? 'ac' : dark ? '58' : '78'); ctx.lineWidth = active ? 1.15 : .85; ctx.stroke();
+          for (const [a,b] of plane.grid) line(project(a),project(b),tint+(active ? '38' : '28'),.65);
+          line(corners[2],corners[3],tint+(active ? 'c0' : '87'),1.25);
+          labels.push({v,y:center.y,tint,role:plane.stroke,active,alpha:alpha*progress});
         }
         for (const m of marks) {
           if (m.type !== 'edge') continue;
-          const {focus,shared,alpha=1,progress=1,flow=0,stroke} = m;
+          const {focus,shared,alpha=1,progress=1,flow=0} = m;
+          const stroke = pigment(m.stroke);
           const a = project(m.a), b = project(m.b);
           ctx.globalAlpha = alpha;
           const emphasis = focus || progress < 1;
-          line(a,b,stroke+(emphasis ? 'ee' : shared ? 'b0' : 'b8'),m.width+(emphasis ? .55 : 0),shared,progress);
+          line(a,b,stroke+(emphasis ? 'f4' : dark ? 'b8' : 'ce'),m.width+(emphasis ? .55 : 0),shared,progress);
           if (flow > 0 && flow < 1) {
             const x = mix(b.x,a.x,flow),y = mix(b.y,a.y,flow);
-            ctx.beginPath(); ctx.arc(x,y,motion ? 8 : 6,0,arc); ctx.fillStyle = C.green+'38'; ctx.fill();
-            ctx.beginPath(); ctx.arc(x,y,2.8,0,arc); ctx.fillStyle = C.green; ctx.fill();
+            ctx.beginPath(); ctx.arc(x,y,7,0,arc); ctx.fillStyle = colors.green+'38'; ctx.fill();
+            ctx.beginPath(); ctx.arc(x,y,2.8,0,arc); ctx.fillStyle = colors.green; ctx.fill();
           }
         }
         const nodes = marks.filter(mark => mark.type === 'sphere').map(mark => ({...mark,...project(mark.at)}));
@@ -145,8 +148,8 @@
           const growth = node.scale ?? 1;
           const projected = project(point(node.at.x,node.at.y-.115,node.at.z));
           ctx.beginPath(); ctx.ellipse(projected.x,projected.y+r*.48,r*1.09*growth,Math.max(1,r*.26*growth),0,0,arc);
-          ctx.fillStyle = C.crust+'85'; ctx.fill();
-          sphere(ctx,{...node,r,label:node.showRange ? node.label : ''},motion);
+          ctx.fillStyle = dark ? colors.crust+'85' : colors.quiet+'2b'; ctx.fill();
+          sphere(ctx,{...node,r,label:node.showRange ? node.label : ''});
         }
         ctx.restore();
 
@@ -158,10 +161,10 @@
         for (let i=labels.length-1;i>=0;i--) { labels[i].y = Math.min(labels[i].y,bound); bound = labels[i].y-spacing; }
         const font = Math.max(5,Math.min(12,spacing-2));
         const labelX = w-rail+17;
-        for (const {v,y,stroke,active,alpha} of labels) {
+        for (const {v,y,tint,role,active,alpha} of labels) {
           ctx.globalAlpha = alpha;
-          line({x:labelX-11,y},{x:labelX-4,y},stroke+(active ? 'ee' : '70'),1);
-          glyph(ctx,labelX,y,`rt[${v}]`,font,active ? stroke : C.muted,'left',w-labelX-4);
+          line({x:labelX-11,y},{x:labelX-4,y},tint+(active ? 'ee' : '85'),1);
+          glyph(ctx,labelX,y,`rt[${v}]`,font,active ? role : C.muted,'left',w-labelX-4);
         }
         ctx.globalAlpha = 1;
         canvas.dataset.labels = JSON.stringify(labels.map(({y,v}) => ({y:y-font/2,h:font,v})));

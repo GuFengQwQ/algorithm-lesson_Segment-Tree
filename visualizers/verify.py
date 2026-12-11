@@ -8,7 +8,7 @@ import re
 import subprocess
 import sys
 from contextlib import contextmanager
-from html import escape
+from html import escape, unescape
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
@@ -24,10 +24,14 @@ BLOG_VIEWPORT = {"width": 1280, "height": 800}
 MOUNT = "/blog/segtree/visualizers/"
 VISUALIZER_HOST = "segtree-viz.test"
 BLOG_HOST = "segtree-blog.test"
-BLOG_PAGES = (
-    ("editorial", "06-persistent-3d", {"embed": 1, "step": 32}, "embed-06-editorial", "版本如何共享节点"),
-    ("manim", "08-tree-of-trees", {"embed": 1, "step": 30}, "embed-08-manim", "二维更新如何进入两棵内层树"),
-    ("editorial", "04-lazy-range", {"embed": 1, "preset": 0, "step": 9}, "embed-04-editorial", "什么时候下传懒标记"),
+THEMES = {
+    "latte":"#eff1f5","alabaster":"#faf8f5","snow":"#ffffff","dawn":"#faf4ed",
+    "frappe":"#303446","macchiato":"#24273a","mocha":"#1e1e2e",
+}
+TITLES = (
+    "前缀和与线段树对比","线段树的建立与 pushup","线段树单点查询与修改","线段树区间查询与复杂度",
+    "线段树带区间修改（懒标记）","动态开点线段树","可持久化线段树（3D 主席树）","标记永久化线段树",
+    "树套树（二维矩形改查）","李超线段树（一次函数最值）",
 )
 # Screenshot step, custom input, operations, expected final result.
 CASES = {
@@ -85,9 +89,10 @@ def hosted_site():
         def do_GET(self):
             route = urlsplit(self.path).path
             if self.headers.get("Host", "").split(":")[0] == BLOG_HOST:
-                for version, module, params, name, title in BLOG_PAGES:
-                    if route == f"/article/{name}/":
-                        path = f"http://{VISUALIZER_HOST}:{self.server.server_port}{MOUNT}{version}/{module}.html"
+                for (module,case),title,theme in zip(CASES.items(),TITLES,tuple(THEMES)*2):
+                    params = {"embed":1,"step":case[0],"theme":theme}
+                    if route == f"/article/{module}/":
+                        path = f"http://{VISUALIZER_HOST}:{self.server.server_port}{MOUNT}{module}.html"
                         body = blog_html(f"{path}?{urlencode(params)}", title).encode("utf-8")
                         self.send_response(200)
                         self.send_header("Content-Type", "text/html; charset=utf-8")
@@ -167,7 +172,7 @@ async def layout(page, embed=False, index=False):
     result = await page.evaluate("""({embed,index}) => {
       const outside = rect => rect.width < 1 || rect.height < 1 || rect.left < -1 ||
         rect.right > innerWidth + 1 || rect.top < -1 || (!index && rect.bottom > innerHeight + 1);
-      const selectors = index ? ['.portal-heading','.module-list'] :
+      const selectors = index ? ['.gallery-header','.gallery'] :
         ['.stage','canvas','.formula','.transport',embed ? '.embed-bar' : '.top'];
       return {
         overflow:document.documentElement.scrollWidth > innerWidth ||
@@ -185,12 +190,13 @@ async def layout(page, embed=False, index=False):
     return result["base"]
 
 
-async def sample_frames(page, motion):
-    result = await page.locator("canvas").evaluate("""async (canvas, motion) => {
+async def sample_frames(page):
+    result = await page.locator("canvas").evaluate("""async canvas => {
       const probe = document.createElement('canvas');
       probe.width = 256; probe.height = 144;
       const ctx = probe.getContext('2d',{willReadFrequently:true});
       const firstSize = [canvas.width, canvas.height];
+      const bg = [1,3,5].map(i => parseInt(VizThemes.colors.base.slice(i,i+2),16));
       let resizes = 0;
       const observer = new MutationObserver(records => { resizes += records.length; });
       observer.observe(canvas,{attributes:true,attributeFilter:['width','height']});
@@ -203,8 +209,8 @@ async def sample_frames(page, motion):
             const {data} = ctx.getImageData(0,0,probe.width,probe.height);
             let ink=0, energy=0, sum=0, hash=0;
             for (let i=0;i<data.length;i+=4) {
-              const value = Math.max(data[i],data[i+1],data[i+2]);
-              if (value > (motion ? 51 : 60)) { ink++; energy += value; }
+              const delta = Math.max(Math.abs(bg[0]-data[i]),Math.abs(bg[1]-data[i+1]),Math.abs(bg[2]-data[i+2]));
+              if (delta > 20) { ink++; energy += delta; }
               sum += data[i]+data[i+1]+data[i+2];
               hash = Math.imul(hash,31)+data[i]*3+data[i+1]*5+data[i+2]*7|0;
             }
@@ -226,7 +232,7 @@ async def sample_frames(page, motion):
       if (document.querySelector('#play').getAttribute('aria-pressed') === 'true') document.querySelector('#play').click();
       observer.disconnect();
       return {frames,resizes,firstSize,lastSize:[canvas.width,canvas.height]};
-    }""", motion)
+    }""")
     assert result["resizes"] == 0 and result["firstSize"] == result["lastSize"], result
     frames = result["frames"]
     baseline = frames[0]
@@ -239,8 +245,6 @@ async def sample_frames(page, motion):
     assert baseline["ink"] >= 18, baseline
     assert len(frames) >= 24 and min_ink >= max(12,baseline["ink"]*.52), (len(frames),min_ink,baseline)
     assert min_energy >= baseline["energy"]*.46, (min_energy,baseline)
-    background_mean = (17+17+27)/3 if motion else (30+30+46)/3
-    assert min_mean-background_mean >= (baseline["mean"]-background_mean)*.22, (min_mean,baseline)
     assert step_hashes >= 3, ("manual advance visual samples",step_hashes)
     assert len(auto_steps) >= 2 and auto_hashes >= 3, ("autoplay visual samples",auto_steps,auto_hashes)
     return {
@@ -317,25 +321,31 @@ async def camera(page):
 
 async def verify_index(page, base, errors, screenshot):
     await page.goto(base+"index.html")
-    assert await layout(page,index=True) == "rgb(30, 30, 46)"
-    links = await page.locator("#modules a").evaluate_all("links => links.map(a => a.getAttribute('href'))")
-    assert links == [f"./{version}/{module}.html" for module in CASES for version in ("editorial","manim")], links
+    assert await layout(page,index=True) == "rgb(239, 241, 245)"
+    links = await page.locator(".gallery-card").evaluate_all("""links => links.map(a => {
+      const img = a.querySelector('img'), bar = a.querySelector('.card-title');
+      return [a.getAttribute('href'),bar.firstChild.textContent,img.getAttribute('src'),
+        img.naturalWidth,img.naturalHeight,Math.abs(img.clientWidth/img.clientHeight-16/9)];
+    })""")
+    assert len(links) == 10
+    for entry,module,title in zip(links,CASES,TITLES,strict=True):
+        assert entry[:5] == [f"./{module}.html?theme=latte",title,f"./screenshots/{module}.png",1280,720],entry
+        assert entry[5] < .02,entry
     if screenshot:
         await page.screenshot(path=SHOTS/"index.png",scale="css")
     assert not errors, errors
     return {"page":"index","links":len(links)}
 
 
-async def verify_module(page,base,version,module,errors,screenshot):
-    url = f"{base}{version}/{module}.html"
+async def verify_module(page,base,module,errors,screenshot):
+    url = f"{base}{module}.html"
     picture, input_value, commands, expected = CASES[module]
-    motion = version == "manim"
     await page.goto(f"{url}?preset=0&step={picture}")
-    assert await layout(page) == ("rgb(17, 17, 27)" if motion else "rgb(30, 30, 46)")
+    assert await layout(page) == "rgb(239, 241, 245)"
     assert await page.locator("#custom").is_hidden()
     assert (await read_step(page))[0] == picture
     if screenshot:
-        await page.screenshot(path=SHOTS/f"{module}-{version}.png",scale="css")
+        await page.screenshot(path=SHOTS/f"{module}.png",scale="css")
     if module == "08-tree-of-trees":
         canvas = page.locator("canvas")
         rect = await canvas.bounding_box()
@@ -367,7 +377,7 @@ async def verify_module(page,base,version,module,errors,screenshot):
     if module == "06-persistent-3d": flicker_start = 26
     await seek(page,flicker_start)
     await settle(page)
-    frames = await sample_frames(page,motion)
+    frames = await sample_frames(page)
     atom_count = None
     if module == "06-persistent-3d":
         atom_count = await atomic(page)
@@ -393,63 +403,64 @@ async def verify_module(page,base,version,module,errors,screenshot):
     await seek(page,total)
     formula = await page.locator("#step-formula").inner_text()
     assert re.search(rf"=\s*{expected}$",formula), formula
-    link = await page.locator("#alternate").get_attribute("href")
-    assert parse_qs(urlsplit(link).query,keep_blank_values=True)["input"] == [input_value]
     await page.locator("#copy-embed").click()
     await expect(page.locator("#embed-copy-status")).to_have_text(re.compile("已复制|Ctrl\\+C"))
     code = await page.locator("#embed-code").input_value()
     start = "./visualizers/" if base.startswith("file:") else base
-    assert f'src="{start}{version}/{module}.html?embed=1&amp;input=' in code and f"step={total}" in code
+    src = unescape(re.search(r'src="([^"]+)"',code).group(1))
+    assert src.startswith(f"{start}{module}.html?")
+    params = parse_qs(urlsplit(src).query)
+    assert params == {"embed":["1"],"input":[input_value],"step":[str(total)],"theme":["latte"]} | ({"ops":[commands]} if commands else {})
     assert not errors, errors
-    return {"page":f"{version}/{module}",**{key:round(value,2) for key,value in timing.items()},
+    return {"page":module,**{key:round(value,2) for key,value in timing.items()},
             "atomicSteps":atom_count,**frames}
 
 
-async def verify_embed(page,base,version,module,errors):
-    custom = {"embed":1,"preset":1,"step":2}
+async def verify_embed(page,base,module,errors):
+    custom = {"embed":1,"preset":1,"step":2,"theme":"dawn"}
     if module == "07-permanent-tag":
         custom |= {"mode":"full","input":"8","ops":"RANGE 1 8 3\nQ 2 6"}
-    await page.goto(f"{base}{version}/{module}.html?{urlencode(custom)}")
+    await page.goto(f"{base}{module}.html?{urlencode(custom)}")
     await layout(page,embed=True)
+    assert await page.locator("html").get_attribute("data-theme") == "dawn"
     assert (await read_step(page))[0] == 2 and await page.locator(".top").count() == 0
     await page.locator("#next").click()
     assert (await read_step(page))[0] == 3
-    switch = await page.locator("#embed-switch").get_attribute("href")
     full = await page.locator("#embed-full").get_attribute("href")
-    switch_params,full_params = [parse_qs(urlsplit(link).query) for link in (switch,full)]
-    assert switch_params["embed"] == ["1"] and "embed" not in full_params
-    assert full_params["step"] == switch_params["step"] == ["3"]
+    params = parse_qs(urlsplit(full).query)
+    assert "embed" not in params and params["step"] == ["3"] and params["theme"] == ["dawn"]
     if module == "07-permanent-tag":
-        assert switch_params["input"] == ["full 8"] and switch_params["mode"] == ["full"]
-        assert switch_params["ops"] == [custom["ops"]]
+        assert params["input"] == ["full 8"] and params["mode"] == ["full"]
+        assert params["ops"] == [custom["ops"]]
     assert not errors, errors
-    return {"page":f"{version}/{module}","viewport":"860x620"}
+    return {"page":module,"viewport":"860x620"}
 
 
-async def verify_blog(page,blog,pages_base,spec,directory,errors):
-    version,module,params,name,_ = spec
-    await page.goto(f"{blog}article/{name}/")
+async def verify_blog(page,blog,pages_base,module,theme,errors):
+    await page.goto(f"{blog}article/{module}/")
     iframe = page.locator("iframe")
     assert await iframe.evaluate("f => [f.clientWidth,f.clientHeight]") == [860,620]
     await expect(page.locator("body")).to_have_attribute("data-reported-height","620")
     child = next(frame for frame in page.frames if frame.url.startswith(pages_base))
     await layout(child,embed=True)
-    assert (await read_step(child))[0] == params.get("step",1)
-    path = directory/f"{name}.png"
-    await page.screenshot(path=path,scale="css")
+    step = CASES[module][0]
+    assert await child.locator("html").get_attribute("data-theme") == theme
+    assert (await read_step(child))[0] == step
     await child.locator("#next").click()
-    assert (await read_step(child))[0] == params.get("step",1)+1
+    assert (await read_step(child))[0] == step+1
     assert not errors,errors
-    return str(path)
+    return module
 
 
 def verify_files():
     repo = ROOT.parent
-    assert not (repo/"manim_scenes").exists() and not (ROOT/"manim"/"media").exists()
+    assert not (repo/"manim_scenes").exists()
+    assert not any((ROOT/edition).exists() for edition in ("editorial","manim"))
+    assert {path.stem for path in ROOT.glob("*.html")} == {"index",*CASES}
     assert not [path for path in ROOT.rglob("*") if path.suffix.lower() == ".mp4"]
     assert not list((ROOT/"assets").glob("manim-player.*"))
     protected = ["lesson.md","Segment_Tree.cpp","Persistent_Segment_Tree.cpp","README.md",
-                 "DM_20261207172212_001.webp","image-1.png","image-2.png","image.png"]
+                 "DM_20261207172212_001.webp","image-1.png","image-2.png","image.png",".github/workflows/deploy-visualizers.yml"]
     for filename in protected:
         head = subprocess.check_output(["git","rev-parse",f"HEAD:{filename}"],cwd=repo)
         worktree = subprocess.check_output(["git","hash-object",f"--path={filename}",filename],cwd=repo)
@@ -458,17 +469,123 @@ def verify_files():
     original = subprocess.check_output(["git","show","HEAD:CORRECTIONS_SUMMARY.md"],cwd=repo).decode("utf-8")
     assert summary.split("## 3.",1)[0] == original.split("## 3.",1)[0]
     entries = re.findall(r"\]\((visualizers/screenshots/[^)]+)\)\]\((visualizers/[^)]+\.html)\)",summary)
-    assert len(set(entries)) == 20 and all((repo/img).is_file() and (repo/url).is_file() for img,url in entries)
+    assert len(set(entries)) == 10 and all((repo/img).is_file() and (repo/url).is_file() for img,url in entries)
     return {"protectedFiles":len(protected),"markdownScreenshotLinks":len(entries),"mp4Files":0}
 
 
+def rgb(hex_color):
+    return [int(hex_color[i:i+2],16) for i in (1,3,5)]
+
+
+async def verify_themes(page,base,route,errors):
+    is_index = route == "index.html"
+    step = "?step=32" if route.startswith("06") else "?step=9" if not is_index else ""
+    await page.goto(base+route+step)
+    results = []
+    for name,base_hex in THEMES.items():
+        await page.locator(".theme-picker summary").click()
+        button = page.locator(f'[data-choice="{name}"]')
+        assert await page.locator(".theme-options .theme-dot").count() == 7
+        if is_index:
+            await button.click()
+        else:
+            samples = await button.evaluate("""async button => {
+              const canvas = document.querySelector('canvas');
+              const probe = document.createElement('canvas');
+              probe.width = 160; probe.height = 90;
+              const ctx = probe.getContext('2d',{willReadFrequently:true});
+              const first = {bake:canvas.dataset.bakeMs,keys:canvas.dataset.keyframesMs,step:document.querySelector('#progress').value};
+              const dimensions = [canvas.width,canvas.height];
+              const frames = [];
+              const observe = () => {
+                ctx.drawImage(canvas,0,0,probe.width,probe.height);
+                const {data} = ctx.getImageData(0,0,probe.width,probe.height);
+                const [r,g,b] = data;
+                let ink=0,hash=0;
+                for (let i=0;i<data.length;i+=4) {
+                  if (Math.max(Math.abs(data[i]-r),Math.abs(data[i+1]-g),Math.abs(data[i+2]-b))>21) ink++;
+                  hash = Math.imul(hash,31)+data[i]*3+data[i+1]*5+data[i+2]*7|0;
+                }
+                frames.push({bg:[r,g,b],ink,hash,theme:document.documentElement.dataset.theme});
+              };
+              observe();
+              button.click();
+              observe();
+              for (let i=0;i<8;i++) await new Promise(resolve => requestAnimationFrame(() => { observe(); resolve(); }));
+              return {frames,dimensions,after:[canvas.width,canvas.height],
+                same:first.bake===canvas.dataset.bakeMs && first.keys===canvas.dataset.keyframesMs &&
+                     first.step===document.querySelector('#progress').value};
+            }""")
+            assert samples["dimensions"] == samples["after"] and samples["same"],samples
+            assert all(frame["bg"] == rgb(base_hex) and frame["theme"] == name and frame["ink"] > 55
+                       for frame in samples["frames"][1:]),samples
+            if samples["frames"][0]["theme"] != name:
+                assert samples["frames"][0]["hash"] != samples["frames"][1]["hash"],samples
+        await expect(page.locator("html")).to_have_attribute("data-theme",name)
+        assert await page.evaluate("localStorage.getItem('segtree.theme')") == name
+        assert await layout(page,index=is_index) == f"rgb({', '.join(map(str,rgb(base_hex)))})"
+        contrast = await page.evaluate("""() => {
+          const cs = getComputedStyle(document.documentElement);
+          const lum = color => {
+            const rgb = color.match(/[0-9a-f]{2}/gi).map(value=>parseInt(value,16)/255)
+              .map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);
+            return rgb[0]*.2126+rgb[1]*.7152+rgb[2]*.0722;
+          };
+          const a = lum(cs.getPropertyValue('--base'));
+          return Math.min(...['ink','muted-ink','blue-ink','sapphire-ink','teal-ink'].map(key => {
+            const b = lum(cs.getPropertyValue('--'+key));
+            return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+          }));
+        }""")
+        assert contrast >= 4.5, (name,contrast)
+        results.append({"theme":name,"minimumTextContrast":round(contrast,2),
+                        "sampledSwitchFrames":0 if is_index else len(samples["frames"])-1})
+    await page.reload()
+    await expect(page.locator("html")).to_have_attribute("data-theme","mocha")
+    for name in THEMES:
+        await page.goto(base+route+(step+"&" if step else "?")+f"theme={name}")
+        await expect(page.locator("html")).to_have_attribute("data-theme",name)
+    assert await page.evaluate("localStorage.getItem('segtree.theme')") == "mocha"
+
+    if is_index:
+        await page.goto(base+route)
+        await page.locator(".theme-picker summary").click()
+        await page.locator('[data-choice="dawn"]').click()
+        await page.locator(".gallery-card").nth(6).click()
+        await expect(page.locator("html")).to_have_attribute("data-theme","dawn")
+        await page.locator(".back").click()
+        await expect(page.locator("html")).to_have_attribute("data-theme","dawn")
+    else:
+        await page.locator(".theme-picker summary").click()
+        await page.locator('[data-choice="snow"]').click()
+        await page.locator("#copy-embed").click()
+        code = await page.locator("#embed-code").input_value()
+        assert "theme=snow" in code and "embed=1" in code,code
+    assert not errors, errors
+    return {"page":route,"themes":results}
+
+
+async def comparison_shots(context,base,directory):
+    directory.mkdir(parents=True,exist_ok=True)
+    page = await context.new_page()
+    output = []
+    try:
+        for module,themes in (("06-persistent-3d",tuple(THEMES)[:4]),("04-lazy-range",tuple(THEMES)[1:4])):
+            for name in themes:
+                step = 32 if module.startswith("06") else 9
+                await page.goto(f"{base}{module}.html?theme={name}&step={step}")
+                await expect(page.locator("html")).to_have_attribute("data-theme",name)
+                path = directory/f"{module}-{name}.png"
+                await page.screenshot(path=path,scale="css")
+                output.append(str(path))
+    finally:
+        await page.close()
+    return output
+
+
 async def verify(args):
-    records = {"file":[],"http":[],"fileEmbeds":[],"httpEmbeds":[]}
-    failures, blog_shots = [], []
-    pages = [(v,m) for m in CASES for v in ("editorial","manim")]
-    directory = args.embed_shots
-    if directory:
-        directory.mkdir(parents=True,exist_ok=True)
+    records = {"file":[],"http":[],"fileEmbeds":[],"httpEmbeds":[],"fileThemes":[],"httpThemes":[],"blogFrames":[]}
+    failures, theme_shots = [], []
     flags = ["--proxy-server=direct://","--proxy-bypass-list=*",
              f"--host-resolver-rules=MAP {VISUALIZER_HOST} 127.0.0.1, MAP {BLOG_HOST} 127.0.0.1"]
     async with async_playwright() as playwright:
@@ -478,58 +595,60 @@ async def verify(args):
         browser = await playwright.chromium.launch(executable_path=executable,args=flags)
         version = browser.version
         with hosted_site() as (hosted,blog):
+            async def check(context,key,name,operation,*origins):
+                page = await context.new_page()
+                errors = monitor(page,*origins)
+                page.set_default_timeout(5500)
+                try:
+                    records[key].append(await operation(page,errors))
+                    print(f"PASS {key}/{name}",flush=True)
+                except Exception as error:
+                    failures.append({"page":f"{key}/{name}","error":str(error)})
+                    print(f"FAIL {key}/{name} {str(error)[:450]}",flush=True)
+                finally:
+                    await page.close()
+
             for protocol,base in (("file",ROOT.as_uri()+"/"),("http",hosted)):
                 origin = hosted.split(MOUNT)[0] if protocol == "http" else ""
                 context = await browser.new_context(viewport=VIEWPORT,device_scale_factor=2)
-                page = await context.new_page()
-                errors = monitor(page,origin)
-                name = f"{protocol}/index"
-                try:
-                    records[protocol].append(await verify_index(page,base,errors,protocol == "file"))
-                    print(f"PASS {name}",flush=True)
-                except Exception as error:
-                    failures.append({"page":name,"error":str(error)})
+                gate = asyncio.Semaphore(3)
+
+                async def check_module(module):
+                    async with gate:
+                        await check(context,protocol,module,
+                                    lambda p,e: verify_module(p,base,module,e,protocol=="file"),origin)
+
+                await asyncio.gather(*(check_module(module) for module in CASES))
+                await check(context,protocol,"index",lambda p,e: verify_index(p,base,e,protocol=="file"),origin)
                 await context.close()
 
-                for embed in (False,True):
-                    context = await browser.new_context(viewport={"width":860,"height":620} if embed else VIEWPORT,device_scale_factor=2)
-                    gate = asyncio.Semaphore(3)
-                    async def check(edition,module):
-                        async with gate:
-                            page = await context.new_page()
-                            errors = monitor(page,origin)
-                            page.set_default_timeout(4500)
-                            key = protocol + ("Embeds" if embed else "")
-                            name = f"{key}/{edition}/{module}"
-                            try:
-                                if embed:
-                                    result = await verify_embed(page,base,edition,module,errors)
-                                else:
-                                    result = await verify_module(page,base,edition,module,errors,protocol=="file")
-                                records[key].append(result)
-                                print(f"PASS {name}",flush=True)
-                            except Exception as error:
-                                failures.append({"page":name,"error":str(error)})
-                                print(f"FAIL {name} {str(error)[:380]}",flush=True)
-                            finally:
-                                await page.close()
-                    await asyncio.gather(*(check(edition,module) for edition,module in pages))
-                    await context.close()
-            if directory:
-                context = await browser.new_context(viewport=BLOG_VIEWPORT,device_scale_factor=2)
-                for spec in BLOG_PAGES:
-                    page = await context.new_page()
-                    errors = monitor(page,hosted.split(MOUNT)[0],blog.rstrip("/"))
-                    try:
-                        blog_shots.append(await verify_blog(page,blog,hosted,spec,directory,errors))
-                        print(f"PASS blog/{spec[3]}",flush=True)
-                    except Exception as error:
-                        failures.append({"page":spec[3],"error":str(error)})
-                    await page.close()
+                embed_context = await browser.new_context(viewport={"width":860,"height":620},device_scale_factor=2)
+
+                async def check_embed(module):
+                    async with gate:
+                        await check(embed_context,protocol+"Embeds",module,lambda p,e: verify_embed(p,base,module,e),origin)
+
+                await asyncio.gather(*(check_embed(module) for module in CASES))
+                await embed_context.close()
+
+                for route in ("index.html","04-lazy-range.html","06-persistent-3d.html"):
+                    theme_context = await browser.new_context(viewport=VIEWPORT,device_scale_factor=2)
+                    await check(theme_context,protocol+"Themes",route,lambda p,e: verify_themes(p,base,route,e),origin)
+                    await theme_context.close()
+
+            if args.theme_shots:
+                context = await browser.new_context(viewport=VIEWPORT,device_scale_factor=2)
+                theme_shots = await comparison_shots(context,hosted,args.theme_shots)
                 await context.close()
+
+            context = await browser.new_context(viewport=BLOG_VIEWPORT,device_scale_factor=2)
+            for module,theme in zip(CASES,tuple(THEMES)*2):
+                await check(context,"blogFrames",module,lambda p,e: verify_blog(p,blog,hosted,module,theme,e),
+                            hosted.split(MOUNT)[0],blog.rstrip("/"))
+            await context.close()
 
             narrow = await browser.new_context(viewport={"width":390,"height":700},device_scale_factor=2)
-            for route in ("index.html","editorial/06-persistent-3d.html","manim/08-tree-of-trees.html?embed=1"):
+            for route in ("index.html","06-persistent-3d.html","08-tree-of-trees.html?embed=1"):
                 mobile = await narrow.new_page()
                 try:
                     await mobile.goto(hosted+route)
@@ -543,17 +662,25 @@ async def verify(args):
     assets = {}
     try:
         assets = verify_files()
+        screenshots = sorted(path.name for path in SHOTS.glob("*.png"))
+        assert set(screenshots) == {"index.png",*(f"{module}.png" for module in CASES)},screenshots
+        for path in [*(SHOTS/name for name in screenshots),*(Path(path) for path in theme_shots)]:
+            assert path.read_bytes()[16:24] == bytes.fromhex("00000500000002d0"),path
+        assert all((SHOTS/"index.png").stat().st_mtime_ns >= (SHOTS/f"{module}.png").stat().st_mtime_ns for module in CASES)
+        if args.theme_shots:
+            assert len(theme_shots) == 7
     except Exception as error:
         failures.append({"page":"repository","error":str(error)})
-    screenshots = sorted(path.name for path in SHOTS.glob("*.png"))
-    assert len(screenshots) == 21 and all(
-        (SHOTS/name).read_bytes()[16:24] == bytes.fromhex("00000500000002d0") for name in screenshots
-    )
+
     report = {"chromium":version,"viewport":VIEWPORT,"deviceScaleFactor":2,"httpMount":MOUNT,
               "counts":{kind:len(data) for kind,data in records.items()},
-              "pages":{kind:sorted(data,key=lambda item:item["page"]) for kind,data in records.items()},
-              "sampledAnimationFrames":sum(entry.get("animationFrames",0) for data in records.values() for entry in data),
-              "blogScreenshots":blog_shots,"screenshots":screenshots,"assets":assets,"failures":failures}
+              "pages":{kind:sorted(data,key=lambda item:item["page"]) if kind != "blogFrames" else data
+                       for kind,data in records.items()},
+              "sampledAnimationFrames":sum(entry.get("animationFrames",0) for key in ("file","http") for entry in records[key]),
+              "sampledThemeSwitchFrames":sum(theme["sampledSwitchFrames"] for key in ("fileThemes","httpThemes")
+                                            for entry in records[key] for theme in entry["themes"]),
+              "themeScreenshots":theme_shots,"screenshots":sorted(path.name for path in SHOTS.glob("*.png")),
+              "assets":assets,"failures":failures}
     if args.report:
         args.report.write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     summary = {key:value for key,value in report.items() if key not in {"pages","failures"}}
@@ -565,6 +692,6 @@ async def verify(args):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--chromium",type=Path,help="installed Chromium executable")
-    parser.add_argument("--embed-shots",type=Path,help="write the three blog screenshots to this directory")
+    parser.add_argument("--theme-shots",type=Path,help="write the seven comparison screenshots to this directory")
     parser.add_argument("--report",type=Path,help="write the complete verification report as JSON")
     raise SystemExit(asyncio.run(verify(parser.parse_args())))

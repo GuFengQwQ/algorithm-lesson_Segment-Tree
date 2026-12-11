@@ -1,7 +1,7 @@
 /* Stable-ID geometry for the nine planar demonstrations. */
 (() => {
   'use strict';
-  const {colors:C, clamp, short, glyph, sphere, arc, frame} = VizCanvas;
+  const {colors:C, clamp, short, pigment, glyph, sphere, arc, frame} = VizCanvas;
   const width = 960, height = 500;
 
   function scene(id,step,selected,layout = {}) {
@@ -52,7 +52,8 @@
         const note = node.tag && kind !== 'outer' && name !== 'tag' && step.mode !== 'basic'
           ? `t=${short(node.tag)}` : id === '01-build' ? `p=${node.h}` : '';
         put('sphere',`${name}/n${node.h}`,{...pos,r:radius,stroke:fill,value:short(value),label:!sparse || radius >= 10 ? range : '',
-          note,focus:focused,pulse:focused && (up || active[node.h] === 'green'),hit:kind === 'outer' ? node.h : null});
+          note,focus:focused,accent:fill !== C.quiet && fill !== C.edge,
+          pulse:focused && (up || active[node.h] === 'green'),hit:kind === 'outer' ? node.h : null});
       }
     }
 
@@ -205,9 +206,9 @@
     return frame(marks);
   }
 
-  function attach(canvas,motion,id) {
+  function attach(canvas,id) {
     let transform, hits;
-    const player = VizCanvas.attach(canvas,motion,{
+    const player = VizCanvas.attach(canvas,{
       paint(ctx,marks,step,w,h) {
         const scale = Math.min(w/width,h/height)*.98;
         const x = (w-width*scale)/2,y = (h-height*scale)/2;
@@ -215,23 +216,24 @@
         ctx.save(); ctx.translate(x,y); ctx.scale(scale,scale);
         for (const mark of marks) {
           ctx.globalAlpha = mark.alpha ?? 1;
-          const {type,x,y,r,fill,stroke} = mark;
+          const {type,x,y,r,fill} = mark;
           if (type === 'line') {
             const {x1,y1,x2,y2} = mark, progress = mark.create ? mark.progress ?? 1 : 1;
+            const stroke = pigment(mark.stroke);
             ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x1+(x2-x1)*progress,y1+(y2-y1)*progress);
             ctx.strokeStyle = stroke; ctx.lineWidth = mark.width; ctx.setLineDash(mark.dash ? [4,5] : []); ctx.stroke(); ctx.setLineDash([]);
-            if (motion && mark.flow > 0 && mark.flow < 1) {
+            if (mark.flow > 0 && mark.flow < 1) {
               const t = mark.reverse ? 1-mark.flow : mark.flow;
               const px = x1+(x2-x1)*t, py = y1+(y2-y1)*t;
               ctx.beginPath(); ctx.arc(px,py,7,0,arc); ctx.fillStyle = stroke+'35'; ctx.fill();
               ctx.beginPath(); ctx.arc(px,py,2.6,0,arc); ctx.fillStyle = stroke; ctx.fill();
             }
           } else if (type === 'sphere') {
-            sphere(ctx,mark,motion);
+            sphere(ctx,mark);
             if (mark.hit) hits.push(mark);
           } else if (type === 'text') glyph(ctx,x,y,mark.value,mark.size,fill,mark.align);
-          else if (type === 'rect') { ctx.fillStyle = fill; ctx.fillRect(x,y,mark.w,mark.h); }
-          else { ctx.beginPath(); ctx.arc(x,y,r,0,arc); ctx.fillStyle = fill; ctx.fill(); }
+          else if (type === 'rect') { ctx.fillStyle = pigment(fill); ctx.fillRect(x,y,mark.w,mark.h); }
+          else { ctx.beginPath(); ctx.arc(x,y,r,0,arc); ctx.fillStyle = pigment(fill); ctx.fill(); }
         }
         ctx.restore();
       },
