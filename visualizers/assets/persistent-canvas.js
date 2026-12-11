@@ -1,26 +1,64 @@
-/* Persistent version planes and copy-on-write paths in perspective. */
+/* Slidev perspective geometry with atomic copy-on-write animation. */
 (() => {
   'use strict';
-  const {colors:C,mix,tone,pigment,clamp,arc,glyph,sphere,frame} = VizCanvas;
-  const palette = [C.quiet,C.blue,C.green,C.peach,C.mauve,C.red,C.sapphire];
-  const layerColor = v => palette[v ? 1+(v-1)%(palette.length-1) : 0];
-  const gap = 1.12;
-  const views = { '3d':{yaw:-.46,pitch:.48,zoom:1}, front:{yaw:0,pitch:.24,zoom:1}, top:{yaw:0,pitch:1.39,zoom:1} };
+  const {mix,tone,clamp,arc,glyph,short,frame} = VizCanvas;
+  const gap = .96;
+  const views = {'3d':{yaw:-.45,pitch:.39,zoom:1},front:{yaw:0,pitch:.55,zoom:1},top:{yaw:.08,pitch:1.44,zoom:1}};
+  const colorIndex = version => version === 0 ? 0 : 1+(version-1)%4;
+  const slidevLine = ['#64748B','#1D4ED8','#047857','#BE123C','#B45309','#6D28D9'];
+  const slidevFill = ['#F1F5F9','#EFF6FF','#ECFDF5','#FFF1F2','#FFFBEB','#F5F3FF'];
+  const palettes = new Map();
+
+  function luminance(hex) {
+    const channel = offset => {
+      const value = parseInt(hex.slice(offset,offset+2),16)/255;
+      return value <= .04045 ? value/12.92 : ((value+.055)/1.055)**2.4;
+    };
+    return .2126*channel(1)+.7152*channel(3)+.0722*channel(5);
+  }
+  function palette() {
+    const name = VizThemes.name;
+    if (palettes.has(name)) return palettes.get(name);
+    const dark = VizThemes.dark, C = VizThemes.colors;
+    const line = dark ? [C.muted,C.blue,C.green,C.red,C.amber,C.mauve] : slidevLine;
+    const fill = dark ? line.map(color => tone(C.base,color,.16)) : slidevFill;
+    const number = line.map((color,i) => {
+      // Keep the layer hue and adjust only numerals that miss 4.5:1.
+      const paper = luminance(fill[i])+.05;
+      const endpoint = dark ? '#ffffff' : '#000000';
+      const target = dark ? paper*4.5 : paper/4.5;
+      for (let amount=0;amount<=100;amount++) {
+        const ink = tone(color,endpoint,amount/100);
+        const level = luminance(ink)+.05;
+        if (dark ? level >= target : level <= target) return ink;
+      }
+      return endpoint;
+    });
+    const scheme = {
+      dark,line,fill,number,shared:dark ? C.teal : '#0F766E',
+      contrast:dark ? C.crust : '#FFFFFF',
+      labelBg:dark ? 'rgba(41, 44, 60, 0.90)' : 'rgba(250, 249, 246, 0.88)',
+    };
+    palettes.set(name,scheme);
+    return scheme;
+  }
+
   const key = ({v,h}) => `${v}:${h}`;
   const ref = node => ({v:node.version,h:node.h});
   const edgeKey = (from,to) => `e/${key(from)}>${key(to)}`;
   const point = (x,y,z) => ({x,y,z});
-  const plan = v => {
-    const y = v*gap, width = 2.85, depth = 1.66;
+  function plan(v) {
+    const y = v*gap, width = 2.65, front = -1.52, back = 1.55;
     return {
-      id:`p/${v}`,type:'plane',v,y,stroke:layerColor(v),
-      corners:[point(-width,y,-depth),point(width,y,-depth),point(width,y,depth),point(-width,y,depth)],
+      id:`p/${v}`,type:'plane',v,y,
+      corners:[point(-width,y,front),point(width,y,front),point(width,y,back),point(-width,y,back)],
       grid:[
-        ...[-2,-1,0,1,2].map(x => [point(x,y,-depth),point(x,y,depth)]),
+        ...[-2,-1,0,1,2].map(x => [point(x,y,front),point(x,y,back)]),
         ...[-1,0,1].map(z => [point(-width,y,z),point(width,y,z)]),
       ],
     };
-  };
+  }
+
   function bake(steps) {
     const {domain} = steps[0];
     const levels = steps.at(-1).roots.length-1;
@@ -29,14 +67,15 @@
     const pointAt = node => {
       const id = key(ref(node));
       if (!coordinates.has(id)) coordinates.set(id,point(
-        5.06*((node.l+node.r-1)/(2*domain)-.5),
-        node.version*gap+.115,
-        -1.29+2.55*node.depth/Math.log2(domain),
+        4.56*((node.l+node.r-1)/(2*domain)-.5),
+        node.version*gap,
+        domain === 1 ? 0 : -1.16+2.30*node.depth/Math.log2(domain),
       ));
       return coordinates.get(id);
     };
     return steps.map(step => {
-      const marks = plans.slice(0,step.roots.length).map(mark => ({...mark,focus:step.pair.includes(mark.v)}));
+      const latestVersion = step.roots.length-1;
+      const marks = plans.slice(0,latestVersion+1);
       const hits = new Set((step.hits ?? []).map(key));
       const children = new Set((step.pushup ?? []).map(key));
       const parent = step.pulseNode && key(step.pulseNode);
@@ -50,24 +89,19 @@
         const at = pointAt(node);
         for (const child of [node.left,node.right]) {
           if (!child) continue;
-          const dest = ref(child), to = key(dest), link = edgeKey(handle,dest);
-          const shared = handle.v !== dest.v;
-          const flow = id === parent && children.has(to);
+          const dest = ref(child), link = edgeKey(handle,dest);
+          const flow = id === parent && children.has(key(dest));
           marks.push({
-            id:link,type:'edge',a:at,b:pointAt(child),shared,stroke:shared ? C.teal : layerColor(handle.v),
-            flow:flow ? 1 : 0,focus:flow || link === edge,width:shared ? 1.15 : 1.45,
+            id:link,type:'edge',v:handle.v,a:at,b:pointAt(child),shared:handle.v !== dest.v,
+            flow:flow ? 1 : 0,focus:flow || link === edge,
           });
           collect(child);
         }
         const focus = id === parent || id === newNode || hits.has(id) || children.has(id);
-        marks.push({
-          id,type:'sphere',at,v:handle.v,value:node.sum,stroke:focus && id !== newNode ? C.green : layerColor(handle.v),
-          label:`[${node.l},${node.r}]`,showRange:focus || (step.roots.length === 1 && node.h === 1),
-          focus,pulse:id === parent,
-        });
+        marks.push({id,type:'sphere',at,v:handle.v,h:handle.h,value:node.sum,focus,pulse:id === parent});
       }
       step.roots.forEach(collect);
-      return frame(marks,{levels,pair:step.pair});
+      return frame(marks,{levels,latestVersion,pair:step.pair});
     });
   }
 
@@ -87,87 +121,100 @@
         return moving;
       },
       paint(ctx,marks,step,w,h) {
-        const dark = VizThemes.dark, colors = VizThemes.colors;
+        const {dark,line,fill,number,shared,contrast,labelBg} = palette();
         const {yaw,pitch,zoom} = camera;
         const cp = Math.cos(pitch), sp = Math.sin(pitch), cy = Math.cos(yaw), sy = Math.sin(yaw);
-        const rail = clamp(w*.085,48,100);
-        const unit = Math.min((w-rail)/7.22,h/(4.05+gap*step.levels*.9))*zoom;
-        const focal = Math.max(13,step.levels*1.45+8);
-        const project = ({x,y,z}) => {
+        const labelWidth = 46, rail = labelWidth+14;
+        const unitsHigh = Math.max(5.25,2.35+step.levels*.975);
+        const unit = Math.min((w-rail)/8.7,h/unitsHigh)*zoom;
+        const focal = Math.max(10,step.levels*.9+5);
+        function project({x,y,z}) {
           y -= step.levels*gap/2;
           const xr = x*cy-z*sy,zr = z*cy+x*sy,yr = y*cp-zr*sp;
-          const depth = y*sp+zr*cp, scale = focal/(focal-depth);
-          return {x:(w-rail)*.514+xr*scale*unit,y:h*.49-yr*scale*unit,perspective:scale,depth};
-        };
-        const line = (a,b,tint,weight,dash = false,progress = 1) => {
-          ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(mix(a.x,b.x,progress),mix(a.y,b.y,progress));
-          ctx.strokeStyle = tint; ctx.lineWidth = weight; ctx.setLineDash(dash ? [5,5] : []); ctx.stroke(); ctx.setLineDash([]);
-        };
-        const selected = pair ?? step.pair;
-        const labels = [];
-        ctx.save();
-        ctx.beginPath(); ctx.rect(0,0,w-rail+9,h); ctx.clip();
-        const planes = marks.filter(m => m.type === 'plane')
-          .map(m => ({...m,center:project(point(0,m.y,0))})).sort((a,b) => a.center.depth-b.center.depth || a.v-b.v);
-        for (const plane of planes) {
-          const {v,center,progress=1,alpha=1} = plane;
-          const tint = pigment(plane.stroke);
-          const active = selected.includes(v);
-          ctx.globalAlpha = alpha*progress;
-          const corners = plane.corners.map(project);
-          ctx.beginPath();
-          corners.forEach((p,i) => i ? ctx.lineTo(p.x,p.y) : ctx.moveTo(p.x,p.y)); ctx.closePath();
-          const gradient = ctx.createLinearGradient(corners[0].x,corners[0].y,corners[2].x,corners[2].y);
-          gradient.addColorStop(0,tint+(active ? '20' : '12'));
-          gradient.addColorStop(1,dark ? tint+'08' : tone('#ffffff',tint,.4)+'26');
-          ctx.fillStyle = gradient; ctx.fill();
-          ctx.strokeStyle = tint+(active ? 'ac' : dark ? '58' : '78'); ctx.lineWidth = active ? 1.15 : .85; ctx.stroke();
-          for (const [a,b] of plane.grid) line(project(a),project(b),tint+(active ? '38' : '28'),.65);
-          line(corners[2],corners[3],tint+(active ? 'c0' : '87'),1.25);
-          labels.push({v,y:center.y,tint,role:plane.stroke,active,alpha:alpha*progress});
+          const depth = y*sp+zr*cp, perspective = focal/(focal-depth);
+          return {x:(w-rail)*.50+xr*perspective*unit,y:h*.51-yr*perspective*unit,perspective,depth};
         }
-        for (const m of marks) {
-          if (m.type !== 'edge') continue;
-          const {focus,shared,alpha=1,progress=1,flow=0} = m;
-          const stroke = pigment(m.stroke);
-          const a = project(m.a), b = project(m.b);
+        function stroke(a,b,tint,weight,dashed = false,progress = 1) {
+          ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(mix(a.x,b.x,progress),mix(a.y,b.y,progress));
+          ctx.strokeStyle = tint; ctx.lineWidth = weight;
+          ctx.setLineDash(dashed ? [4,4] : []); ctx.stroke(); ctx.setLineDash([]);
+        }
+        const selected = pair ?? step.pair;
+        const active = v => selected.includes(v);
+        const latest = v => v === step.latestVersion && v > 0;
+        const planes = marks.filter(m => m.type === 'plane')
+          .map(plane => ({...plane,corners:plane.corners.map(project),center:project(point(0,plane.y,0))}))
+          .sort((a,b) => pitch < 0 ? b.v-a.v : a.v-b.v);
+        const rightmost = Math.max(...planes.flatMap(plane => plane.corners.map(p => p.x)));
+        const labelLeft = Math.min(w-labelWidth-8,rightmost+10);
+
+        ctx.save();
+        ctx.beginPath(); ctx.rect(0,0,labelLeft-4,h); ctx.clip();
+        for (const {v,corners,grid,progress=1,alpha=1} of planes) {
+          const tint = line[colorIndex(v)];
+          ctx.globalAlpha = alpha*progress;
+          ctx.beginPath();
+          corners.forEach((p,i) => i ? ctx.lineTo(p.x,p.y) : ctx.moveTo(p.x,p.y));
+          ctx.closePath();
+          ctx.fillStyle = tint+(active(v) ? (dark ? '22' : '13') : (dark ? '0d' : '08'));
+          ctx.fill();
+          ctx.strokeStyle = tint+(active(v) ? (dark ? '99' : '88') : (dark ? '46' : '35'));
+          ctx.lineWidth = active(v) ? 1.3 : .8;
+          ctx.stroke();
+          for (const [a,b] of grid) stroke(project(a),project(b),tint+(dark ? '28' : '23'),.7);
+        }
+
+        const edges = marks.filter(mark => mark.type === 'edge')
+          .map(edge => ({...edge,a:project(edge.a),b:project(edge.b)})).sort((a,b) => a.a.depth-b.a.depth);
+        for (const {v,a,b,shared:reused,focus,alpha=1,progress=1,flow=0} of edges) {
+          const tint = reused ? shared : line[colorIndex(v)];
+          const opacity = reused ? (latest(v) || focus ? 'B8' : '72') : latest(v) ? 'FF' : '74';
+          const weight = reused ? (focus ? 1.65 : 1.35) : latest(v) ? 2.6 : 1.35;
           ctx.globalAlpha = alpha;
-          const emphasis = focus || progress < 1;
-          line(a,b,stroke+(emphasis ? 'f4' : dark ? 'b8' : 'ce'),m.width+(emphasis ? .55 : 0),shared,progress);
+          stroke(a,b,tint+opacity,weight,reused,progress);
           if (flow > 0 && flow < 1) {
-            const x = mix(b.x,a.x,flow),y = mix(b.y,a.y,flow);
-            ctx.beginPath(); ctx.arc(x,y,7,0,arc); ctx.fillStyle = colors.green+'38'; ctx.fill();
-            ctx.beginPath(); ctx.arc(x,y,2.8,0,arc); ctx.fillStyle = colors.green; ctx.fill();
+            ctx.beginPath(); ctx.arc(mix(b.x,a.x,flow),mix(b.y,a.y,flow),2.5,0,arc);
+            ctx.fillStyle = tint; ctx.fill();
           }
         }
-        const nodes = marks.filter(mark => mark.type === 'sphere').map(mark => ({...mark,...project(mark.at)}));
-        nodes.sort((a,b) => a.depth-b.depth);
-        for (const node of nodes) {
-          ctx.globalAlpha = node.alpha ?? 1;
-          const r = clamp(unit*.164,5,16.5)*node.perspective;
-          const growth = node.scale ?? 1;
-          const projected = project(point(node.at.x,node.at.y-.115,node.at.z));
-          ctx.beginPath(); ctx.ellipse(projected.x,projected.y+r*.48,r*1.09*growth,Math.max(1,r*.26*growth),0,0,arc);
-          ctx.fillStyle = dark ? colors.crust+'85' : colors.quiet+'2b'; ctx.fill();
-          sphere(ctx,{...node,r,label:node.showRange ? node.label : ''});
+
+        const nodes = marks.filter(mark => mark.type === 'sphere')
+          .map(node => ({...node,...project(node.at)})).sort((a,b) => a.depth-b.depth);
+        for (const {v,h:heap,x,y,perspective,value,focus,alpha=1,scale=1} of nodes) {
+          const index = colorIndex(v), tint = line[index], solid = latest(v);
+          const r = (solid ? 11 : 8.5)*perspective*clamp(unit/54,.72,1.15)*Math.max(.15,scale);
+          ctx.globalAlpha = alpha;
+          ctx.beginPath(); ctx.arc(x,y,r,0,arc);
+          ctx.fillStyle = solid ? tint : fill[index]; ctx.fill();
+          ctx.strokeStyle = tint; ctx.lineWidth = active(v) && heap === 1 ? 2 : 1.1; ctx.stroke();
+          if (focus) {
+            ctx.beginPath(); ctx.arc(x,y,r+3.2,0,arc);
+            ctx.strokeStyle = tint+'90'; ctx.lineWidth = 1.25; ctx.stroke();
+          }
+          glyph(ctx,x,y+.5,short(value),clamp(r*.98,6,solid ? 11 : 9),
+            solid ? contrast : number[index],'center',r*1.7,650);
         }
         ctx.restore();
 
-        labels.sort((a,b) => a.y-b.y || b.v-a.v);
-        const spacing = Math.min(24,(h-36)/Math.max(1,labels.length-1));
-        let bound = 18;
+        const labels = planes.map(plane => ({v:plane.v,y:plane.center.y,alpha:(plane.alpha ?? 1)*(plane.progress ?? 1)}))
+          .sort((a,b) => a.y-b.y || b.v-a.v);
+        const spacing = Math.min(17,(h-24)/Math.max(1,labels.length-1));
+        const labelHeight = Math.min(15,spacing-1);
+        const font = Math.min(11,labelHeight-3);
+        let bound = 12;
         for (const label of labels) { label.y = Math.max(label.y,bound); bound = label.y+spacing; }
-        bound = h-18;
+        bound = h-12;
         for (let i=labels.length-1;i>=0;i--) { labels[i].y = Math.min(labels[i].y,bound); bound = labels[i].y-spacing; }
-        const font = Math.max(5,Math.min(12,spacing-2));
-        const labelX = w-rail+17;
-        for (const {v,y,tint,role,active,alpha} of labels) {
+        for (const {v,y,alpha} of labels) {
+          const tint = line[colorIndex(v)];
           ctx.globalAlpha = alpha;
-          line({x:labelX-11,y},{x:labelX-4,y},tint+(active ? 'ee' : '85'),1);
-          glyph(ctx,labelX,y,`rt[${v}]`,font,active ? role : C.muted,'left',w-labelX-4);
+          ctx.beginPath(); ctx.roundRect(labelLeft,y-labelHeight/2,labelWidth,labelHeight,3);
+          ctx.fillStyle = labelBg; ctx.fill();
+          ctx.strokeStyle = tint+(active(v) ? '88' : '38'); ctx.lineWidth = .75; ctx.stroke();
+          glyph(ctx,labelLeft+6,y+.5,`rt[${v}]`,font,tint,'left',labelWidth-10,650);
         }
         ctx.globalAlpha = 1;
-        canvas.dataset.labels = JSON.stringify(labels.map(({y,v}) => ({y:y-font/2,h:font,v})));
+        canvas.dataset.labels = JSON.stringify(labels.map(({y,v}) => ({x:labelLeft,y:y-labelHeight/2,w:labelWidth,h:labelHeight,v})));
         canvas.dataset.yaw = String(yaw);
         canvas.dataset.zoom = String(zoom);
       },
@@ -178,7 +225,7 @@
       player.schedule();
     }
     function zoom(ratio) {
-      target.zoom = clamp(target.zoom*ratio,.65,1.7);
+      target.zoom = clamp(target.zoom*ratio,.7,1.58);
       player.schedule();
     }
     canvas.addEventListener('pointerdown',event => {
@@ -189,8 +236,9 @@
     canvas.addEventListener('pointermove',event => {
       if (drag?.id !== event.pointerId) return;
       target.yaw += (event.clientX-drag.x)*.009;
-      target.pitch = clamp(target.pitch-(event.clientY-drag.y)*.009,-.72,1.52);
-      drag.x = event.clientX; drag.y = event.clientY;
+      target.pitch = clamp(target.pitch-(event.clientY-drag.y)*.009,-.8,1.54);
+      drag.x = event.clientX;
+      drag.y = event.clientY;
       onView('3d');
       player.schedule();
     });

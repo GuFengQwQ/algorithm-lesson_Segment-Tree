@@ -38,48 +38,6 @@
     if (label && scale > .55) glyph(ctx,x,y-r-7,label,Math.max(6,Math.min(11,r*.69)),colors.muted);
     if (note && scale > .65) glyph(ctx,x+r+2,y+r*.75,note,Math.max(6,Math.min(10,r*.65)),noteTone,'left');
   }
-  function sphere(ctx,node) {
-    // Projected persistent-tree nodes keep their world coordinates.
-    if (node.at) shadedSphere(ctx,node);
-    else flatNode(ctx,node);
-  }
-  function shadedSphere(ctx,{x,y,r,stroke,value,label,note,noteTone = colors.amber,focus,accent,scale = 1,energy = 0}) {
-    const C = VizThemes.colors, dark = VizThemes.dark, tint = pigment(stroke);
-    r *= Math.max(.15,scale);
-    const shadow = ctx.createRadialGradient(x,y+r*.83,0,x,y+r*.83,r*1.35);
-    const shadowColor = dark ? C.crust : tone(C.quiet,C.ink,.22);
-    shadow.addColorStop(0,shadowColor+(dark ? 'ae' : '35'));
-    shadow.addColorStop(1,shadowColor+'00');
-    ctx.save();
-    ctx.translate(x,y+r*.83); ctx.scale(1,.34); ctx.translate(-x,-y-r*.83);
-    ctx.fillStyle = shadow; ctx.fillRect(x-r*1.4,y-r*.6,r*2.8,r*2.8);
-    ctx.restore();
-    const gradient = ctx.createRadialGradient(x-r*.34,y-r*.43,r*.02,x,y,r);
-    if (dark) {
-      gradient.addColorStop(0,tone(C.ink,tint,.4));
-      gradient.addColorStop(.29,tone(C.surface,tint,.61));
-      gradient.addColorStop(.71,tone(C.mantle,tint,.24));
-      gradient.addColorStop(1,C.crust);
-    } else {
-      const lit = focus || accent;
-      gradient.addColorStop(0,'#ffffff');
-      gradient.addColorStop(.27,tone('#ffffff',tint,lit ? .14 : .025));
-      gradient.addColorStop(.68,tone(C.ceramic,tint,lit ? .33 : .055));
-      gradient.addColorStop(1,tone(C.ceramic,tint,lit ? .47 : .16));
-    }
-    ctx.beginPath(); ctx.arc(x,y,r,0,arc);
-    ctx.fillStyle = gradient; ctx.fill();
-    ring(ctx,x,y,r,tone(C.edge,tint,focus ? .98 : dark || accent ? .75 : .54),focus ? 1.35 : .9);
-    if (focus || energy > 0) {
-      const strength = Math.round(clamp((focus ? .36 : 0)+energy*.44,0,1)*255).toString(16).padStart(2,'0');
-      ring(ctx,x,y,r+2.8+energy*5,tint+strength,1);
-      if (energy > 0) ring(ctx,x,y,r+5+energy*8,tint+'29',1.1);
-    }
-    glyph(ctx,x,y+.5,short(value),Math.max(5,Math.min(17,r*.88)),dark ? C.ink : tone(C.ink,'#111827',.32),'center',Math.max(3,r*1.67));
-    if (label && scale > .55) glyph(ctx,x,y-r-7,label,Math.max(6,Math.min(11,r*.69)),colors.muted);
-    if (note && scale > .65) glyph(ctx,x+r+2,y+r*.75,note,Math.max(6,Math.min(10,r*.65)),noteTone,'left');
-  }
-
   const bounds = ['x','y','r','x1','y1','x2','y2','w','h','size','width','energy'];
   function track(before,after) {
     const previous = before?.byId;
@@ -208,5 +166,5 @@
       },
     };
   }
-  globalThis.VizCanvas = {colors,mix,clamp,arc,tone,pigment,short,glyph,sphere,frame,attach};
+  globalThis.VizCanvas = {colors,mix,clamp,arc,tone,pigment,short,glyph,sphere:flatNode,frame,attach};
 })();

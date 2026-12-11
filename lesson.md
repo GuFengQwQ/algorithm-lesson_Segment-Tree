@@ -56,7 +56,7 @@ for(int i=1;i<=n;i++) cin >> a[i];
 int val[n<<2];
 void build(int p,int L,int R){//节点编号，当前节点存储区间的左端点，当前节点存储区间的右端点
     if(L==R){//到达叶子节点
-        val[p]=a[L]
+        val[p]=a[L];
         return;
     }
     int mid=(L+R)>>1;
@@ -99,7 +99,7 @@ void modify(int p,int L,int R,int pos,int x){
         return;
     }
     int mid=(L+R)>>1;
-    if(mid<=L) modify(p<<1,L,mid,pos,x);
+    if(pos<=mid) modify(p<<1,L,mid,pos,x);
     else modify(p<<1|1,mid+1,R,pos,x);
     val[p]=(val[p<<1]+val[p<<1|1]);
 }
@@ -112,7 +112,7 @@ void modify(int p,int L,int R,int pos,int x){
 
 
 ```cpp
-void query(int p,int L,int R,int ql,int qr){
+int query(int p,int L,int R,int ql,int qr){
     if(L>=ql&&R<=qr){
         //当前区间已经完全被包含在了查询区间内
         return val[p];
@@ -152,20 +152,20 @@ void query(int p,int L,int R,int ql,int qr){
 
 ### 懒标记
 
-我们如果每一次区间修改，都递归到所有我们应该修改的节点进行修改，时间复杂度又会变成 $O(\log n)$ ，那么这里就需要我们使用懒标记进行优化了
+我们如果每一次区间修改，都递归到所有我们应该修改的节点进行修改，时间复杂度又会变成 $O(n)$ ，那么这里就需要我们使用懒标记进行优化了
 
 ```cpp
 int val[n<<2],lazy[n<<2];//比之前新增一个懒标记数组
 ```
 
-所谓懒标记，就是我们在当前节点被修改区间完全覆盖的情况下，我们打一个标记，表示 **这个子树内部的节点全部需要修改，但是我们当前偷懒只修改了当前这一个节点**
+所谓懒标记，就是我们在当前节点 $p$ 被修改区间完全覆盖的情况下，我们打一个标记 `lazy[p]+=x`，表示 **这个子树内部的节点全部需要增加 `x` ，但是我们当前偷懒只修改了当前这一个节点**
 
 ```cpp
 val[p]+=(R-L+1)*x;//因为是区间和，别忘了乘上区间长度
 lazy[p]+=x;//要给整个区间加上 x
 ```
 
-在区间修改的时候，我们先按照区间查询的方式向下递归，我们如果遇到了被完全覆盖的节点，我们就对当前区间进行修改，并且给当前节点打上懒标记并且返回
+在区间修改的时候，我们先按照区间查询的方式向下递归，我们如果遇到了被完全覆盖的节点，我们就对当前区间进行修改，并且给当前节点的懒标记加上修改的值并且返回
 
 否则，由于我们需要保证我们访问到的节点维护的信息都是正确的，我们需要将（如果有）当前已有的懒标记向子节点下传一层
 
@@ -181,7 +181,7 @@ void modify(int p,int L,int R,int ql,int qr,int x)
         return;
     }
     /*
-    递归修改，和区间查询完全相同
+    递归修改，递归方式和区间查询完全相同
     */
     val[p]=val[p<<1]+val[p<<1|1];
 }
@@ -199,8 +199,8 @@ void pushdown(int p,int L,int R){
     if(lazy[p]!=0){
         int mid=(L+R)>>1;
         //更新子节点的值
-        v[p<<1]+=lazy[p]*(mid-L+1);
-        v[p<<1|1]+=lazy[p]*(R-mid);
+        val[p<<1]+=lazy[p]*(mid-L+1);
+        val[p<<1|1]+=lazy[p]*(R-mid);
         //将懒标记下传到子节点
         lazy[p<<1]+=lazy[p];
         lazy[p<<1|1]+=lazy[p];
@@ -217,7 +217,7 @@ void modify(int p,int L,int R,int ql,int qr,int x)
     }
     pushdown(p,L,R);
     /*
-    递归修改，和区间查询完全相同
+    递归修改，递归方式和区间查询完全相同
     */
     val[p]=val[p<<1]+val[p<<1|1];
 }
@@ -238,7 +238,7 @@ void modify(int p,int L,int R,int ql,int qr,int x)
 val[p]=val[p<<1]+val[p<<1|1];
 ```
 
-我们发现在退出每一个节点之前我们都做了这样的操作，它存在于所有的修改中
+我们发现当修改递归更新了子节点，父节点会在回溯的时候做这样的 `pushup` 操作
 
 这就是我们的pushup操作，或者你也可以叫它pull，我们通常将它封装为一个pushup函数
 
@@ -305,7 +305,7 @@ $$
 | 维护的区间值 | 支持的区间修改 | 懒标记更新方式与注意点 |
 | :--- | :--- | :--- |
 | 区间和 | 区间加、区间赋值、区间乘加（`ax + b`） | 区间加时 `sum += tag * len`；乘加需规定先乘后加的优先级，以及给懒标记也乘 |
-| 区间最值 | 区间加、区间赋值、区间乘（正数） | 乘负数会导致最大、最小值互换，通常只维护非负乘法 |
+| 区间最值 | 区间加、区间赋值、区间乘（正数） | 乘负数会导致最大、最小值互换，乘 $0$ 会导致全部归零，通常只会要求维护非负乘法 |
 | 区间异或和 | 区间赋值、区间异或 | 区间异或 `v` 时，仅当区间长度为奇数才需更新节点值 `val ^= v` |
 |区间 $\gcd , \operatorname{lcm}$|不是很好支持|无|
 | 0/1 序列连续段 | 区间反转（`0/1` 互换）、区间赋值 | 反转需同时维护 `0` 和 `1` 两套连续段长度，标记下传时交换 |
@@ -332,15 +332,16 @@ class{
     public:
     int root,tot;
     int v[M*50],ls[M*50],rs[M*50];
-    void init(){
+    void init(int n){
         root=tot=0;
+        for(int i=0;i<=n*50;i++) v[i]=ls[i]=rs[i]=0;
     }
     void pushup(int p){
         v[p]=v[ls[p]]+v[rs[p]];
         //由于v[0]=0
         //所以访问到未访问过的点并不会导致问题
     }
-    void query(int &p,int L,int R,int ql,int qr){//注意这里传的节点编号p是引用
+    int query(int &p,int L,int R,int ql,int qr){//注意这里传的节点编号p是引用
         if(!p) p=++tot;//基本上只要加这一行就行了，非常简单
         if(L>=ql&&R<=qr){
             return v[p];
@@ -349,12 +350,14 @@ class{
         if(mid<ql) return query(rs[p],mid+1,R,ql,qr);
         else if(mid>=qr) return query(ls[p],L,mid,ql,qr);
         else return query(ls[p],L,mid,ql,qr)+query(rs[p],mid+1,R,ql,qr);
-        pushup(p);
     }
     void modify(int p,int L,int R,int pos,int x){
-        //modify实现，类似query
+        //modify实现，类似query，记得pushup
     }
 }T;
+
+//调用
+cout << T.query(T.root,1,1e9,ql,qr);
 ```
 
 # 可持久化
@@ -365,7 +368,7 @@ class{
 - ADD pos val $(1\le pos,val \le 10^9)$
 
 然后有 $q$ 次查询 $(1\le q \le 10^5)$
-- QUERY l r L R  $(1\le l \le r \le n , 1\le L \le L \le 10^9)$
+- QUERY l r L R  $(1\le l \le r \le n , 1\le L \le R \le 10^9)$
 - 查询只进行第 $l$ 到第 $r$ 次单点修改操作之后，数组中区间 $L$ 到 $R$ 的和
 
 应该怎么写呢？
@@ -383,7 +386,7 @@ $T_r.query(L,R)-T_{l-1}.query(L,R)$
 
 有的兄弟有的，这就是主席树的原理
 
-我们给每一个单点修改操作一个独立的根节点，这样，我们就有了 $q$ 个根节点，在第 $i$ 次单点修改操作中，我们同时使用两个根节点 $rt_i$ 和 $rt_{i-1}$ 向下递归
+我们给每一个单点修改操作一个独立的根节点 $rt_i$ ，再加上表示空树的 $rt_0$ ，就有了 $n+1$ 个根节点，在第 $i$ 次单点修改操作中，我们同时使用两个根节点 $rt_i$ 和 $rt_{i-1}$ 向下递归
 
 在递归到叶子之前，我们每一次只需要走向左右儿子的其中一个，假设我们走向右儿子，那么我们直接**复用**之前的左儿子，将当前 $rt_i$ 的左儿子设置为 $rt_{i-1}$ 的左儿子，然后让 $rt_i$ 和 $rt_{i-1}$ 都向右儿子走，递归直到叶子即可
 
@@ -391,20 +394,16 @@ $T_r.query(L,R)-T_{l-1}.query(L,R)$
 //M=5e5+5;
 int rt[M];
 void modify(int rt1,int &rt2,int L,int R,int pos,int x){
-    if(!rt2) rt2=++tot;
+    rt2=++tot;
+    ls[rt2]=ls[rt1],rs[rt2]=rs[rt1];
     v[rt2]=v[rt1];
     if(L==R){
         v[rt2]+=x;
         return;
     }
     int mid=(L+R)>>1;
-    if(pos<=mid){
-        rs[rt2]=rs[rt1];
-        modify(ls[rt1],ls[rt2],L,mid,pos,x);
-    }else{
-        ls[rt2]=ls[rt1];
-        modify(rs[rt1],rs[rt2],mid+1,R,pos,x);
-    }
+    if(pos<=mid) modify(ls[rt1],ls[rt2],L,mid,pos,x);
+    else modify(rs[rt1],rs[rt2],mid+1,R,pos,x);
     pushup(rt2);
 }
 
@@ -427,7 +426,7 @@ int query(int rt1,int rt2,int L,int R,int ql,int qr){
     else return query(ls[rt1],ls[rt2],L,mid,ql,qr)+query(rs[rt1],rs[rt2],mid+1,R,ql,qr);
 }
 
-T.query(T.rt[l-1],T.rt[r],1,1e9,L,R)
+T.query(T.rt[l-1],T.rt[r],1,1e9,L,R);
 ```
 
 [Persistent Segment Tree](Persistent_Segment_Tree.cpp)  
@@ -476,8 +475,8 @@ int query(int rt1,int rt2,int L,int R,int pos){
         return v[rt2]-v[rt1];
     }
     int mid=(L+R)>>1;
-    if(pos<=mid) return v[rt2]-v[rt1]+query(ls[rt1],ls[rt2],L,mid,ql,qr,pos);
-    else return v[rt2]-v[rt1]+query(rs[rt1],rs[rt2],mid+1,R,ql,qr,pos);
+    if(pos<=mid) return v[rt2]-v[rt1]+query(ls[rt1],ls[rt2],L,mid,pos);
+    else return v[rt2]-v[rt1]+query(rs[rt1],rs[rt2],mid+1,R,pos);
 }
 ```
 
@@ -485,7 +484,7 @@ int query(int rt1,int rt2,int L,int R,int pos){
 
 注意到，使用标记永久化我们可以做的更好，可以让主席树支持~~满血版~~区间修改和区间查询
 
-我们现在需要一个`val`数组和一个`tag`数组，`val`表示这个节点的总和，`tag`表示的是这个节点被打上的标记的总和
+我们现在需要一个`val`数组和一个`tag`数组，`val`表示这个节点子树内 `tag` 对其贡献的总和，`tag`表示的是这个节点被打上的标记的总和
 
 ### 修改
 
@@ -524,7 +523,7 @@ int query(int rt1,int rt2,int L,int R,int ql,int qr){
     int mid=(L+R)>>1;
     if(mid<ql) return res+query(rs[rt1],rs[rt2],mid+1,R,ql,qr);
     else if(mid>=qr) return res+query(ls[rt1],ls[rt2],L,mid,ql,qr);
-    else return res+query(ls[rt1],ls[rt1],L,mid,ql,qr)+query(rs[rt1],rs[rt2],mid+1,R,ql,qr);
+    else return res+query(ls[rt1],ls[rt2],L,mid,ql,qr)+query(rs[rt1],rs[rt2],mid+1,R,ql,qr);
 }
 ```
 
@@ -546,7 +545,7 @@ int query(int rt1,int rt2,int L,int R,int ql,int qr){
 
 树套树的结构其实相当简单，就是外层线段树的区间表示第一维的区间，而内层线段树的区间表示第二维区间
 
-那么如何修改？我们先在外层树上递归，和之前的操作类似，如果当前区间和 $[ql,qr]$ 相交，相交长度为 $len$ ，那么我们就对于当前节点的内层 $sum$ 树进行修改，将区间，如果被包含则对于内层 $tag$ 树进行修改并且返回
+那么如何修改？我们先在外层树上递归，和之前的操作类似，如果当前区间和 $[ql,qr]$ 相交，相交长度为 $len$ ，那么我们就对于当前节点的内层 $val$ 树进行修改，将区间，如果被包含则对于内层 $tag$ 树进行修改并且返回
 
 ```cpp
 const int M=1e5+5;
@@ -633,7 +632,7 @@ int query(int p,int L,int R,int ql1,int qr1,int ql2,int qr2){
 
 ![alt text](image-2.png)
 
-我们按照函数值的大小将区间分为两半，我们发现，这两个子区间中**至少有一个被左半区间或者右半区间完全包含**，也就是说，较不优的那一根线段只有可能在较小的一半区间才能成为答案，我们用另一条线段作为这个区间的懒标记，将这条线段递归下传，可以发现这样只会向左右区间中的一个区间下传，这样就保证了下传懒标记的复杂度
+我们按照函数值的大小将区间分为两个子区间，我们发现，这两个子区间中**至少有一个被左半区间或者右半区间完全包含**，也就是说，较不优的那一根线段只有可能在较小的一半区间才能成为答案，我们用另一条线段作为这个区间的懒标记，将这条线段递归下传，可以发现这样只会向左右区间中的一个区间下传，这样就保证了下传懒标记的复杂度
 
 具体的做法是：设当前区间的中点为 $mid$ ，我们拿新线段 $f$ 在中点处的值与原线段 $g$ 在中点处的值作比较
 
@@ -669,10 +668,10 @@ void update(int p,int L,int R,func f){
     int mid=(L+R)>>1;
     func g=lazy[p];
     if(f.val(mid)>g.val(mid)) swap(f,g);
+    lazy[p]=g;
     if(L==R) return;
     if(f.val(L)>g.val(L)) update(p<<1,L,mid,f);
     if(f.val(R)>g.val(R)) update(p<<1|1,mid+1,R,f);
-    lazy[p]=g;
 }
 void modify(int p,int L,int R,int ql,int qr,func x){
     if(L>=ql&&R<=qr){

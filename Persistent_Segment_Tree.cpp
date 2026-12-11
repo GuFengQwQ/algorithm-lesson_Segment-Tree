@@ -24,7 +24,7 @@ class{
     void modify(int rt1,int &rt2,int L,int R,int pos,int x){
         rt2=++tot;
         ls[rt2]=ls[rt1];
-        rs[rt2]=rs[rt2];
+        rs[rt2]=rs[rt1];
         v[rt2]=v[rt1];
         if(L==R){
             v[rt2]+=x;

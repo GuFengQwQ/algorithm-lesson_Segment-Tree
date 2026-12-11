@@ -1,7 +1,7 @@
 #include<bits/stdc++.h>
 using namespace std;
 
-const int M=2e5+5;
+const int M=5e5+5;
 
 vector<int> a(M);
 
