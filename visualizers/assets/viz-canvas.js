@@ -12,9 +12,9 @@
     ? tone(pigment(value[0],text),pigment(value[1],text),value[2])
     : text ? VizThemes.forText(value) : VizThemes.colors[value] ?? value;
   const short = value => Number.isFinite(value) && Math.abs(value) >= 100000 ? Number(value.toPrecision(4)).toExponential() : String(value ?? '·');
-  function glyph(ctx,x,y,value,size,fill = colors.ink,align = 'center',max) {
+  function glyph(ctx,x,y,value,size,fill = colors.ink,align = 'center',max,weight = 500) {
     ctx.fillStyle = pigment(fill,true);
-    ctx.font = `500 ${size}px ${mono}`;
+    ctx.font = `${weight} ${size}px ${mono}`;
     ctx.textAlign = align;
     ctx.textBaseline = 'middle';
     if (max) ctx.fillText(value,x,y,max);
@@ -24,7 +24,26 @@
     ctx.beginPath(); ctx.arc(x,y,r,0,arc);
     ctx.strokeStyle = tint; ctx.lineWidth = width; ctx.stroke();
   }
-  function sphere(ctx,{x,y,r,stroke,value,label,note,noteTone = colors.amber,focus,accent,scale = 1,energy = 0}) {
+  function flatNode(ctx,{x,y,r,stroke,value,label,note,noteTone = colors.amber,focus,accent,scale = 1}) {
+    const C = VizThemes.colors;
+    const active = focus || accent;
+    const outline = active ? pigment(stroke) : tone(C.muted,C.ink,VizThemes.dark ? .65 : .35);
+    r *= Math.max(.15,scale);
+    ctx.beginPath(); ctx.arc(x,y,r,0,arc);
+    ctx.fillStyle = active ? tone(C.base,outline,.12) : C.base;
+    ctx.fill();
+    ring(ctx,x,y,r,outline,active ? 2.1 : 1.9);
+    if (focus) ring(ctx,x,y,r+3.5,outline,1.2);
+    glyph(ctx,x,y,short(value),Math.max(5,Math.min(17,r*.86)),C.ink,'center',Math.max(3,r*1.7),600);
+    if (label && scale > .55) glyph(ctx,x,y-r-7,label,Math.max(6,Math.min(11,r*.69)),colors.muted);
+    if (note && scale > .65) glyph(ctx,x+r+2,y+r*.75,note,Math.max(6,Math.min(10,r*.65)),noteTone,'left');
+  }
+  function sphere(ctx,node) {
+    // Projected persistent-tree nodes keep their world coordinates.
+    if (node.at) shadedSphere(ctx,node);
+    else flatNode(ctx,node);
+  }
+  function shadedSphere(ctx,{x,y,r,stroke,value,label,note,noteTone = colors.amber,focus,accent,scale = 1,energy = 0}) {
     const C = VizThemes.colors, dark = VizThemes.dark, tint = pigment(stroke);
     r *= Math.max(.15,scale);
     const shadow = ctx.createRadialGradient(x,y+r*.83,0,x,y+r*.83,r*1.35);
@@ -65,20 +84,39 @@
   function track(before,after) {
     const previous = before?.byId;
     const next = after.byId;
+    const removed = before?.marks.filter(mark => !next.has(mark.id)).map(mark => [mark,null]) ?? [];
     return [
+      ...removed.filter(([mark]) => mark.underNodes),
       ...after.marks.map(mark => [previous?.get(mark.id),mark]),
-      ...(before?.marks.filter(mark => !next.has(mark.id)).map(mark => [mark,null]) ?? []),
+      ...removed.filter(([mark]) => !mark.underNodes),
     ];
   }
   function frame(marks,meta = {}) {
-    return {marks,byId:new Map(marks.map(mark => [mark.id,mark])),...meta};
+    const byId = new Map(marks.map(mark => [mark.id,mark]));
+    const geometry = marks.map(mark => {
+      const edge = mark.type === 'line' && mark.create && /^(.*)\/e(\d+)$/.exec(mark.id);
+      if (!edge) return mark;
+      const [,tree,heap] = edge;
+      const child = byId.get(`${tree}/n${heap}`);
+      const parent = byId.get(`${tree}/n${Math.floor(Number(heap)/2)}`);
+      if (!child || !parent) return mark;
+      // Solid circles mask center-to-center links even while node radii animate.
+      const link = {...mark,x1:parent.x,y1:parent.y,x2:child.x,y2:child.y,underNodes:true,
+        width:Math.max(mark.width ?? 1,1.5),
+        stroke:mark.stroke === colors.edge ? blend(colors.edge,colors.muted,.78) : mark.stroke};
+      byId.set(link.id,link);
+      return link;
+    });
+    return {marks:geometry,byId,...meta};
   }
   function sample(tracks,t) {
     return tracks.map(([a,b]) => {
       const pulse = Math.sin(Math.PI*t);
       if (!a) return {...b,alpha:b.type === 'text' ? t : 1,progress:t,
         scale:b.type === 'sphere' ? .15+.85*t+.16*pulse*t : 1,energy:b.type === 'sphere' ? pulse : 0};
-      if (!b) return {...a,alpha:(a.alpha ?? 1)*(1-t)};
+      if (!b) return a.type === 'sphere' && !a.at
+        ? {...a,scale:(a.scale ?? 1)*(1-t)}
+        : {...a,alpha:(a.alpha ?? 1)*(1-t)};
       if (a === b && !b.pulse) return b;
       const result = {...(t < .5 ? a : b),alpha:mix(a.alpha ?? 1,b.alpha ?? 1,t)};
       for (const key of bounds) if (typeof a[key] === 'number' && typeof b[key] === 'number') result[key] = mix(a[key],b[key],t);
