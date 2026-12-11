@@ -101,7 +101,7 @@
         marks.push({id,type:'sphere',at,v:handle.v,h:handle.h,value:node.sum,focus,pulse:id === parent});
       }
       step.roots.forEach(collect);
-      return frame(marks,{levels,latestVersion,pair:step.pair});
+      return frame(marks,{levels,latestVersion,domain,pair:step.pair});
     });
   }
 
@@ -178,20 +178,21 @@
           }
         }
 
+        const radiusScale = Math.min(clamp(unit/54,.78,1.50),(4.56/Math.max(1,step.domain))*unit*.42/11);
         const nodes = marks.filter(mark => mark.type === 'sphere')
           .map(node => ({...node,...project(node.at)})).sort((a,b) => a.depth-b.depth);
         for (const {v,h:heap,x,y,perspective,value,focus,alpha=1,scale=1} of nodes) {
           const index = colorIndex(v), tint = line[index], solid = latest(v);
-          const r = (solid ? 11 : 8.5)*perspective*clamp(unit/54,.72,1.15)*Math.max(.15,scale);
+          const r = (solid ? 11 : 8.5)*perspective*radiusScale*Math.max(.15,scale);
           ctx.globalAlpha = alpha;
           ctx.beginPath(); ctx.arc(x,y,r,0,arc);
           ctx.fillStyle = solid ? tint : fill[index]; ctx.fill();
           ctx.strokeStyle = tint; ctx.lineWidth = active(v) && heap === 1 ? 2 : 1.1; ctx.stroke();
           if (focus) {
-            ctx.beginPath(); ctx.arc(x,y,r+3.2,0,arc);
-            ctx.strokeStyle = tint+'90'; ctx.lineWidth = 1.25; ctx.stroke();
+            ctx.beginPath(); ctx.arc(x,y,r+3.4,0,arc);
+            ctx.strokeStyle = tint+'90'; ctx.lineWidth = 1.35; ctx.stroke();
           }
-          glyph(ctx,x,y+.5,short(value),clamp(r*.98,6,solid ? 11 : 9),
+          glyph(ctx,x,y+.5,short(value),clamp(r*.86,6.5,solid ? 14.5 : 12),
             solid ? contrast : number[index],'center',r*1.7,650);
         }
         ctx.restore();

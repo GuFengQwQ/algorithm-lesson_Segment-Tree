@@ -19,54 +19,54 @@
     "file": [
       {
         "page": "01-build",
-        "preset0TraceMs": 0.3,
-        "preset0BakeMs": 0.5,
+        "preset0TraceMs": 0.2,
+        "preset0BakeMs": 0.4,
         "atomicSteps": null,
         "animationFrames": 93,
         "backingResizes": 0,
-        "minInkPixels": 393,
-        "minRelativeInk": 0.762,
-        "minMeanRgb": 240.484
+        "minInkPixels": 392,
+        "minRelativeInk": 0.76,
+        "minMeanRgb": 240.463
       },
       {
         "page": "02-point-ops",
-        "preset0TraceMs": 0.5,
+        "preset0TraceMs": 0.6,
         "preset0BakeMs": 0.7,
         "atomicSteps": null,
-        "animationFrames": 93,
+        "animationFrames": 94,
         "backingResizes": 0,
         "minInkPixels": 838,
         "minRelativeInk": 0.993,
-        "minMeanRgb": 239.925
+        "minMeanRgb": 239.927
       },
       {
         "page": "03-range-query",
-        "preset0TraceMs": 0.4,
+        "preset0TraceMs": 0.5,
         "preset0BakeMs": 1.1,
         "atomicSteps": null,
-        "animationFrames": 93,
+        "animationFrames": 92,
         "backingResizes": 0,
         "minInkPixels": 1410,
         "minRelativeInk": 0.997,
-        "minMeanRgb": 238.88
+        "minMeanRgb": 238.924
       },
       {
         "page": "04-lazy-range",
-        "preset0TraceMs": 0.7,
+        "preset0TraceMs": 0.5,
         "preset0BakeMs": 1,
         "atomicSteps": null,
-        "animationFrames": 93,
+        "animationFrames": 92,
         "backingResizes": 0,
         "minInkPixels": 964,
         "minRelativeInk": 0.894,
-        "minMeanRgb": 239.374
+        "minMeanRgb": 239.376
       },
       {
         "page": "05-dynamic-sparse",
         "preset0TraceMs": 0.8,
-        "preset0BakeMs": 1.8,
+        "preset0BakeMs": 2,
         "atomicSteps": null,
-        "animationFrames": 94,
+        "animationFrames": 91,
         "backingResizes": 0,
         "minInkPixels": 914,
         "minRelativeInk": 0.997,
@@ -75,20 +75,20 @@
       {
         "page": "06-persistent-3d",
         "preset0TraceMs": 0.2,
-        "preset0BakeMs": 0.9,
+        "preset0BakeMs": 1.1,
         "atomicSteps": 34,
-        "animationFrames": 93,
+        "animationFrames": 91,
         "backingResizes": 0,
-        "minInkPixels": 1877,
-        "minRelativeInk": 1.0,
-        "minMeanRgb": 237.169
+        "minInkPixels": 1893,
+        "minRelativeInk": 0.999,
+        "minMeanRgb": 237.013
       },
       {
         "page": "07-permanent-tag",
-        "preset0TraceMs": 0.3,
+        "preset0TraceMs": 0.5,
         "preset0BakeMs": 0.6,
         "atomicSteps": null,
-        "animationFrames": 93,
+        "animationFrames": 94,
         "backingResizes": 0,
         "minInkPixels": 768,
         "minRelativeInk": 1.0,
@@ -96,8 +96,8 @@
       },
       {
         "page": "08-tree-of-trees",
-        "preset0TraceMs": 0.4,
-        "preset0BakeMs": 6,
+        "preset0TraceMs": 0.5,
+        "preset0BakeMs": 6.5,
         "atomicSteps": null,
         "animationFrames": 93,
         "backingResizes": 0,
@@ -110,10 +110,10 @@
         "preset0TraceMs": 0.6,
         "preset0BakeMs": 0.4,
         "atomicSteps": null,
-        "animationFrames": 94,
+        "animationFrames": 93,
         "backingResizes": 0,
-        "minInkPixels": 621,
-        "minRelativeInk": 0.72,
+        "minInkPixels": 622,
+        "minRelativeInk": 0.722,
         "minMeanRgb": 209.942
       },
       {
@@ -124,76 +124,76 @@
     "http": [
       {
         "page": "01-build",
-        "preset0TraceMs": 0.2,
-        "preset0BakeMs": 0.4,
+        "preset0TraceMs": 0.3,
+        "preset0BakeMs": 0.5,
         "atomicSteps": null,
-        "animationFrames": 93,
+        "animationFrames": 91,
         "backingResizes": 0,
         "minInkPixels": 392,
         "minRelativeInk": 0.76,
-        "minMeanRgb": 240.46
+        "minMeanRgb": 240.461
       },
       {
         "page": "02-point-ops",
         "preset0TraceMs": 0.5,
         "preset0BakeMs": 0.7,
         "atomicSteps": null,
-        "animationFrames": 94,
+        "animationFrames": 91,
         "backingResizes": 0,
         "minInkPixels": 838,
         "minRelativeInk": 0.993,
-        "minMeanRgb": 239.947
+        "minMeanRgb": 239.928
       },
       {
         "page": "03-range-query",
-        "preset0TraceMs": 0.4,
-        "preset0BakeMs": 1,
+        "preset0TraceMs": 0.7,
+        "preset0BakeMs": 1.7,
         "atomicSteps": null,
-        "animationFrames": 93,
+        "animationFrames": 91,
         "backingResizes": 0,
-        "minInkPixels": 1410,
-        "minRelativeInk": 0.997,
-        "minMeanRgb": 238.878
+        "minInkPixels": 1409,
+        "minRelativeInk": 0.996,
+        "minMeanRgb": 238.882
       },
       {
         "page": "04-lazy-range",
-        "preset0TraceMs": 0.7,
+        "preset0TraceMs": 0.6,
         "preset0BakeMs": 1,
         "atomicSteps": null,
         "animationFrames": 93,
         "backingResizes": 0,
         "minInkPixels": 964,
         "minRelativeInk": 0.894,
-        "minMeanRgb": 239.374
+        "minMeanRgb": 239.376
       },
       {
         "page": "05-dynamic-sparse",
-        "preset0TraceMs": 0.8,
+        "preset0TraceMs": 1,
         "preset0BakeMs": 1.9,
         "atomicSteps": null,
         "animationFrames": 93,
         "backingResizes": 0,
         "minInkPixels": 914,
         "minRelativeInk": 0.997,
-        "minMeanRgb": 240.19
+        "minMeanRgb": 240.191
       },
       {
         "page": "06-persistent-3d",
-        "preset0TraceMs": 0.1,
-        "preset0BakeMs": 0.9,
+        "preset0TraceMs": 0.2,
+        "preset0BakeMs": 1,
         "atomicSteps": 34,
         "animationFrames": 94,
         "backingResizes": 0,
-        "minInkPixels": 1877,
-        "minRelativeInk": 1.0,
-        "minMeanRgb": 237.169
+        "minInkPixels": 1894,
+        "minRelativeInk": 0.999,
+        "minMeanRgb": 237.013
       },
       {
         "page": "07-permanent-tag",
-        "preset0TraceMs": 0.4,
+        "preset0TraceMs": 0.3,
         "preset0BakeMs": 0.5,
         "atomicSteps": null,
-        "animationFrames": 93,
+        "animationFrames": 92,
         "backingResizes": 0,
         "minInkPixels": 768,
         "minRelativeInk": 1.0,
@@ -201,13 +201,13 @@
       },
       {
         "page": "08-tree-of-trees",
-        "preset0TraceMs": 0.6,
-        "preset0BakeMs": 6.1,
+        "preset0TraceMs": 0.4,
+        "preset0BakeMs": 6.2,
         "atomicSteps": null,
-        "animationFrames": 95,
+        "animationFrames": 92,
         "backingResizes": 0,
-        "minInkPixels": 2638,
-        "minRelativeInk": 0.964,
+        "minInkPixels": 2639,
+        "minRelativeInk": 0.965,
         "minMeanRgb": 237.814
       },
       {
@@ -618,14 +618,14 @@
       "09-lichao"
     ]
   },
-  "sampledAnimationFrames": 1680,
+  "sampledAnimationFrames": 1663,
   "sampledThemeSwitchFrames": 324,
   "themeScreenshots": [
-    "C:\\Users\\jmx18\\.gemini\\antigravity-cli\\brain\\3d11267c-a1d6-499e-90ce-cdda1550393e\\scratch\\slidev-exact-shots\\06-persistent-3d-frappe-step32.png",
-    "C:\\Users\\jmx18\\.gemini\\antigravity-cli\\brain\\3d11267c-a1d6-499e-90ce-cdda1550393e\\scratch\\slidev-exact-shots\\06-persistent-3d-frappe-step33.png",
-    "C:\\Users\\jmx18\\.gemini\\antigravity-cli\\brain\\3d11267c-a1d6-499e-90ce-cdda1550393e\\scratch\\slidev-exact-shots\\06-persistent-3d-latte-front.png",
-    "C:\\Users\\jmx18\\.gemini\\antigravity-cli\\brain\\3d11267c-a1d6-499e-90ce-cdda1550393e\\scratch\\slidev-exact-shots\\06-persistent-3d-latte-step32.png",
-    "C:\\Users\\jmx18\\.gemini\\antigravity-cli\\brain\\3d11267c-a1d6-499e-90ce-cdda1550393e\\scratch\\slidev-exact-shots\\06-persistent-3d-latte-step33.png"
+    "C:\\Users\\jmx18\\.gemini\\antigravity-cli\\brain\\3d11267c-a1d6-499e-90ce-cdda1550393e\\scratch\\slidev-larger-shots\\06-persistent-3d-latte-step33.png",
+    "C:\\Users\\jmx18\\.gemini\\antigravity-cli\\brain\\3d11267c-a1d6-499e-90ce-cdda1550393e\\scratch\\slidev-larger-shots\\06-persistent-3d-frappe-step33.png",
+    "C:\\Users\\jmx18\\.gemini\\antigravity-cli\\brain\\3d11267c-a1d6-499e-90ce-cdda1550393e\\scratch\\slidev-larger-shots\\06-persistent-3d-latte-front.png",
+    "C:\\Users\\jmx18\\.gemini\\antigravity-cli\\brain\\3d11267c-a1d6-499e-90ce-cdda1550393e\\scratch\\slidev-larger-shots\\06-persistent-3d-latte-top.png",
+    "C:\\Users\\jmx18\\.gemini\\antigravity-cli\\brain\\3d11267c-a1d6-499e-90ce-cdda1550393e\\scratch\\slidev-larger-shots\\06-persistent-3d-latte-domain8.png"
   ],
   "screenshots": [
     "01-build.png",
@@ -645,28 +645,191 @@
     "mp4Files": 0
   },
   "failures": [],
-  "slidevExact": {
-    "moduleThemePairs": 18,
-    "radialGradientCalls": 0,
-    "linearGradientCalls": 0,
-    "filterAssignments": 0,
-    "groundEllipseCalls": 0,
-    "measurements": {
-      "latte": {
-        "minimum": 4.5422,
-        "numerals": 80
+  "uniformNodeRadius": {
+    "visualEffectChecks": 18,
+    "settledViews": [
+      {
+        "viewport": "desktop",
+        "domain": 4,
+        "view": "3d",
+        "frames": 1,
+        "nodes": 19,
+        "smallestRadius": 10.901,
+        "largestRadius": 20.392
       },
-      "frappe": {
-        "minimum": 4.5003,
-        "numerals": 80
+      {
+        "viewport": "desktop",
+        "domain": 4,
+        "view": "front",
+        "frames": 1,
+        "nodes": 19,
+        "smallestRadius": 10.632,
+        "largestRadius": 20.562
+      },
+      {
+        "viewport": "desktop",
+        "domain": 4,
+        "view": "top",
+        "frames": 1,
+        "nodes": 19,
+        "smallestRadius": 10.577,
+        "largestRadius": 20.744
+      },
+      {
+        "viewport": "desktop",
+        "domain": 8,
+        "view": "3d",
+        "frames": 1,
+        "nodes": 27,
+        "smallestRadius": 11.074,
+        "largestRadius": 17.731
+      },
+      {
+        "viewport": "desktop",
+        "domain": 8,
+        "view": "front",
+        "frames": 1,
+        "nodes": 27,
+        "smallestRadius": 10.859,
+        "largestRadius": 19.938
+      },
+      {
+        "viewport": "desktop",
+        "domain": 8,
+        "view": "top",
+        "frames": 1,
+        "nodes": 27,
+        "smallestRadius": 11.012,
+        "largestRadius": 19.635
+      },
+      {
+        "viewport": "embed",
+        "domain": 4,
+        "view": "3d",
+        "frames": 1,
+        "nodes": 19,
+        "smallestRadius": 10.901,
+        "largestRadius": 20.392
+      },
+      {
+        "viewport": "embed",
+        "domain": 4,
+        "view": "front",
+        "frames": 1,
+        "nodes": 19,
+        "smallestRadius": 10.632,
+        "largestRadius": 20.562
+      },
+      {
+        "viewport": "embed",
+        "domain": 4,
+        "view": "top",
+        "frames": 1,
+        "nodes": 19,
+        "smallestRadius": 10.577,
+        "largestRadius": 20.744
+      },
+      {
+        "viewport": "embed",
+        "domain": 8,
+        "view": "3d",
+        "frames": 1,
+        "nodes": 27,
+        "smallestRadius": 11.074,
+        "largestRadius": 17.731
+      },
+      {
+        "viewport": "embed",
+        "domain": 8,
+        "view": "front",
+        "frames": 1,
+        "nodes": 27,
+        "smallestRadius": 10.859,
+        "largestRadius": 19.938
+      },
+      {
+        "viewport": "embed",
+        "domain": 8,
+        "view": "top",
+        "frames": 1,
+        "nodes": 27,
+        "smallestRadius": 11.012,
+        "largestRadius": 19.635
+      },
+      {
+        "viewport": "mobile",
+        "domain": 4,
+        "view": "3d",
+        "frames": 1,
+        "nodes": 19,
+        "smallestRadius": 5.669,
+        "largestRadius": 10.604
+      },
+      {
+        "viewport": "mobile",
+        "domain": 4,
+        "view": "front",
+        "frames": 1,
+        "nodes": 19,
+        "smallestRadius": 5.528,
+        "largestRadius": 10.692
+      },
+      {
+        "viewport": "mobile",
+        "domain": 4,
+        "view": "top",
+        "frames": 1,
+        "nodes": 19,
+        "smallestRadius": 5.5,
+        "largestRadius": 10.787
+      },
+      {
+        "viewport": "mobile",
+        "domain": 8,
+        "view": "3d",
+        "frames": 1,
+        "nodes": 27,
+        "smallestRadius": 5.758,
+        "largestRadius": 9.22
+      },
+      {
+        "viewport": "mobile",
+        "domain": 8,
+        "view": "front",
+        "frames": 1,
+        "nodes": 27,
+        "smallestRadius": 5.647,
+        "largestRadius": 10.368
+      },
+      {
+        "viewport": "mobile",
+        "domain": 8,
+        "view": "top",
+        "frames": 1,
+        "nodes": 27,
+        "smallestRadius": 5.726,
+        "largestRadius": 10.21
       }
-    },
-    "framing": [
-      "1280x720",
-      "860x620 embed",
-      "390x700"
+    ],
+    "dragChecks": [
+      {
+        "fromView": "3d",
+        "frames": 47,
+        "nodes": 893,
+        "smallestRadius": 10.802,
+        "largestRadius": 20.391,
+        "resets": 0
+      },
+      {
+        "fromView": "top",
+        "frames": 51,
+        "nodes": 969,
+        "smallestRadius": 10.577,
+        "largestRadius": 20.74,
+        "resets": 0
+      }
     ],
     "unchanged2dScreenshots": 8,
-    "localEditHashesUnchanged": true
+    "dragFramesChecked": 98
   }
 }
