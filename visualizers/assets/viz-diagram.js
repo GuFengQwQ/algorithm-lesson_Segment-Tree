@@ -1,4 +1,4 @@
-/* Stable-ID geometry for the nine planar demonstrations. */
+/* Stable-ID geometry for the planar demonstrations. */
 (() => {
   'use strict';
   const {colors:C, clamp, short, pigment, glyph, sphere, arc, frame} = VizCanvas;
@@ -57,32 +57,7 @@
       }
     }
 
-    function row(name,x,y,w,values,hot,tint) {
-      const span = w/values.length;
-      line(`${name}/base`,x,y+15,x+w,y+15,C.surface);
-      values.forEach((value,i) => {
-        const cx = x+(i+.5)*span, active = hot(i+1);
-        if (active) line(`${name}/vline${i}`,cx-span*.31,y+15,cx+span*.31,y+15,tint,1.5);
-        text(`${name}/v${i}`,cx,y,short(value),Math.min(16,span*.36),active ? tint : C.ink);
-        text(`${name}/i${i}`,cx,y+31,i+1,10,C.muted);
-      });
-    }
-
-    if (id === '00-intro') {
-      const [l,r] = step.range ?? [];
-      text('prefix',70,94,'前缀和',19,C.ink,'left');
-      text('tree',514,94,'线段树',19,C.ink,'left');
-      line('split',473,84,473,422,C.surface);
-      text('prefix/O',70,126,'ADD O(n)  ·  Q O(1)',13,C.muted,'left');
-      text('tree/O',514,126,'ADD / Q O(log n)',13,C.muted,'left');
-      text('a',70,186,'a[i]',13,C.blue,'left');
-      row('values',70,216,364,step.values,i => !step.isQuery && i>=l && i<=r,C.blue);
-      text('s',70,288,'s[i]',13,C.red,'left');
-      row('prefix',70,318,364,step.prefix,i => step.isQuery ? i === r || i === l-1 : i >= l,step.isQuery ? C.green : C.red);
-      tree('tree',step.nodes,{x:519,y:175,w:366,h:214,radius:19});
-      text('prefix/work',70,421,`Σ ${step.totals[0]}   ·   Δ ${step.prefixWork ?? 0}`,14,C.red,'left');
-      text('tree/work',514,421,`Σ ${step.totals[1]}   ·   Δ ${step.treeWork ?? 0}`,14,C.green,'left');
-    } else if (id === '05-dynamic-sparse') {
+    if (id === '05-dynamic-sparse') {
       text('domain',70,58,`[1, ${step.domain}]`,16,C.muted,'left');
       text('pool',620,58,`tot = ${step.allocated ?? 0}`,16,C.blue,'left');
       line('split',594,54,594,448,C.surface);

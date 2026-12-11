@@ -7,224 +7,97 @@
   "deviceScaleFactor": 2,
   "httpMount": "/blog/segtree/visualizers/",
   "counts": {
-    "file": 11,
-    "http": 11,
-    "fileEmbeds": 10,
-    "httpEmbeds": 10,
-    "fileThemes": 3,
-    "httpThemes": 3,
-    "blogFrames": 10
+    "file": 10,
+    "http": 10,
+    "fileEmbeds": 9,
+    "httpEmbeds": 9,
+    "fileThemes": 10,
+    "httpThemes": 10,
+    "blogFrames": 9
   },
   "pages": {
     "file": [
       {
-        "page": "00-intro",
-        "preset0TraceMs": 1.7,
-        "preset0BakeMs": 2.7,
-        "atomicSteps": null,
-        "animationFrames": 94,
-        "backingResizes": 0,
-        "minInkPixels": 1183,
-        "minRelativeInk": 0.904,
-        "minMeanRgb": 239.282
-      },
-      {
         "page": "01-build",
-        "preset0TraceMs": 0.3,
-        "preset0BakeMs": 0.3,
+        "preset0TraceMs": 0.2,
+        "preset0BakeMs": 0.2,
         "atomicSteps": null,
-        "animationFrames": 94,
+        "animationFrames": 93,
         "backingResizes": 0,
         "minInkPixels": 791,
         "minRelativeInk": 0.999,
-        "minMeanRgb": 240.62
+        "minMeanRgb": 240.624
       },
       {
         "page": "02-point-ops",
-        "preset0TraceMs": 0.7,
-        "preset0BakeMs": 0.7,
+        "preset0TraceMs": 0.6,
+        "preset0BakeMs": 1.4,
         "atomicSteps": null,
         "animationFrames": 93,
         "backingResizes": 0,
         "minInkPixels": 1073,
         "minRelativeInk": 1.0,
-        "minMeanRgb": 239.915
+        "minMeanRgb": 239.914
       },
       {
         "page": "03-range-query",
-        "preset0TraceMs": 0.6,
-        "preset0BakeMs": 0.9,
+        "preset0TraceMs": 0.4,
+        "preset0BakeMs": 1.2,
         "atomicSteps": null,
-        "animationFrames": 93,
+        "animationFrames": 94,
         "backingResizes": 0,
         "minInkPixels": 1885,
         "minRelativeInk": 1.0,
-        "minMeanRgb": 238.8
+        "minMeanRgb": 238.801
       },
       {
         "page": "04-lazy-range",
-        "preset0TraceMs": 0.8,
-        "preset0BakeMs": 0.7,
+        "preset0TraceMs": 0.7,
+        "preset0BakeMs": 0.9,
         "atomicSteps": null,
-        "animationFrames": 93,
+        "animationFrames": 94,
         "backingResizes": 0,
         "minInkPixels": 1664,
         "minRelativeInk": 0.979,
-        "minMeanRgb": 239.413
+        "minMeanRgb": 239.414
       },
       {
         "page": "05-dynamic-sparse",
-        "preset0TraceMs": 0.9,
-        "preset0BakeMs": 1.8,
+        "preset0TraceMs": 0.8,
+        "preset0BakeMs": 1.4,
         "atomicSteps": null,
         "animationFrames": 93,
         "backingResizes": 0,
         "minInkPixels": 829,
         "minRelativeInk": 0.998,
-        "minMeanRgb": 239.985
+        "minMeanRgb": 239.976
       },
       {
         "page": "06-persistent-3d",
-        "preset0TraceMs": 0.3,
+        "preset0TraceMs": 0.1,
         "preset0BakeMs": 1.1,
         "atomicSteps": 34,
         "animationFrames": 93,
         "backingResizes": 0,
         "minInkPixels": 5184,
         "minRelativeInk": 0.998,
-        "minMeanRgb": 237.24
+        "minMeanRgb": 237.236
       },
       {
         "page": "07-permanent-tag",
         "preset0TraceMs": 0.4,
         "preset0BakeMs": 0.5,
         "atomicSteps": null,
-        "animationFrames": 93,
+        "animationFrames": 94,
         "backingResizes": 0,
         "minInkPixels": 989,
         "minRelativeInk": 0.946,
-        "minMeanRgb": 240.233
+        "minMeanRgb": 240.24
       },
       {
         "page": "08-tree-of-trees",
         "preset0TraceMs": 0.5,
-        "preset0BakeMs": 5.9,
-        "atomicSteps": null,
-        "animationFrames": 93,
-        "backingResizes": 0,
-        "minInkPixels": 3210,
-        "minRelativeInk": 0.999,
-        "minMeanRgb": 238.237
-      },
-      {
-        "page": "09-lichao",
-        "preset0TraceMs": 0.6,
-        "preset0BakeMs": 0.3,
-        "atomicSteps": null,
-        "animationFrames": 94,
-        "backingResizes": 0,
-        "minInkPixels": 623,
-        "minRelativeInk": 0.723,
-        "minMeanRgb": 209.942
-      },
-      {
-        "page": "index",
-        "links": 10
-      }
-    ],
-    "http": [
-      {
-        "page": "00-intro",
-        "preset0TraceMs": 1.3,
-        "preset0BakeMs": 2.8,
-        "atomicSteps": null,
-        "animationFrames": 94,
-        "backingResizes": 0,
-        "minInkPixels": 1188,
-        "minRelativeInk": 0.908,
-        "minMeanRgb": 239.282
-      },
-      {
-        "page": "01-build",
-        "preset0TraceMs": 0.3,
-        "preset0BakeMs": 0.3,
-        "atomicSteps": null,
-        "animationFrames": 93,
-        "backingResizes": 0,
-        "minInkPixels": 790,
-        "minRelativeInk": 0.997,
-        "minMeanRgb": 240.617
-      },
-      {
-        "page": "02-point-ops",
-        "preset0TraceMs": 0.6,
-        "preset0BakeMs": 1.2,
-        "atomicSteps": null,
-        "animationFrames": 94,
-        "backingResizes": 0,
-        "minInkPixels": 1073,
-        "minRelativeInk": 1.0,
-        "minMeanRgb": 239.918
-      },
-      {
-        "page": "03-range-query",
-        "preset0TraceMs": 0.4,
-        "preset0BakeMs": 0.9,
-        "atomicSteps": null,
-        "animationFrames": 93,
-        "backingResizes": 0,
-        "minInkPixels": 1885,
-        "minRelativeInk": 1.0,
-        "minMeanRgb": 238.802
-      },
-      {
-        "page": "04-lazy-range",
-        "preset0TraceMs": 0.8,
-        "preset0BakeMs": 1,
-        "atomicSteps": null,
-        "animationFrames": 94,
-        "backingResizes": 0,
-        "minInkPixels": 1664,
-        "minRelativeInk": 0.979,
-        "minMeanRgb": 239.415
-      },
-      {
-        "page": "05-dynamic-sparse",
-        "preset0TraceMs": 0.9,
-        "preset0BakeMs": 1.5,
-        "atomicSteps": null,
-        "animationFrames": 94,
-        "backingResizes": 0,
-        "minInkPixels": 829,
-        "minRelativeInk": 0.998,
-        "minMeanRgb": 239.978
-      },
-      {
-        "page": "06-persistent-3d",
-        "preset0TraceMs": 0.3,
-        "preset0BakeMs": 1,
-        "atomicSteps": 34,
-        "animationFrames": 94,
-        "backingResizes": 0,
-        "minInkPixels": 5184,
-        "minRelativeInk": 0.998,
-        "minMeanRgb": 237.242
-      },
-      {
-        "page": "07-permanent-tag",
-        "preset0TraceMs": 0.3,
-        "preset0BakeMs": 0.4,
-        "atomicSteps": null,
-        "animationFrames": 93,
-        "backingResizes": 0,
-        "minInkPixels": 989,
-        "minRelativeInk": 0.946,
-        "minMeanRgb": 240.233
-      },
-      {
-        "page": "08-tree-of-trees",
-        "preset0TraceMs": 0.4,
-        "preset0BakeMs": 5.8,
+        "preset0BakeMs": 5.3,
         "atomicSteps": null,
         "animationFrames": 93,
         "backingResizes": 0,
@@ -235,24 +108,125 @@
       {
         "page": "09-lichao",
         "preset0TraceMs": 0.5,
-        "preset0BakeMs": 0.3,
+        "preset0BakeMs": 0.6,
         "atomicSteps": null,
-        "animationFrames": 94,
+        "animationFrames": 93,
         "backingResizes": 0,
-        "minInkPixels": 621,
-        "minRelativeInk": 0.72,
+        "minInkPixels": 620,
+        "minRelativeInk": 0.719,
         "minMeanRgb": 209.942
       },
       {
         "page": "index",
-        "links": 10
+        "links": 9
+      }
+    ],
+    "http": [
+      {
+        "page": "01-build",
+        "preset0TraceMs": 0.2,
+        "preset0BakeMs": 0.3,
+        "atomicSteps": null,
+        "animationFrames": 94,
+        "backingResizes": 0,
+        "minInkPixels": 790,
+        "minRelativeInk": 0.997,
+        "minMeanRgb": 240.617
+      },
+      {
+        "page": "02-point-ops",
+        "preset0TraceMs": 0.7,
+        "preset0BakeMs": 1.2,
+        "atomicSteps": null,
+        "animationFrames": 93,
+        "backingResizes": 0,
+        "minInkPixels": 1073,
+        "minRelativeInk": 1.0,
+        "minMeanRgb": 239.904
+      },
+      {
+        "page": "03-range-query",
+        "preset0TraceMs": 0.3,
+        "preset0BakeMs": 0.9,
+        "atomicSteps": null,
+        "animationFrames": 93,
+        "backingResizes": 0,
+        "minInkPixels": 1885,
+        "minRelativeInk": 1.0,
+        "minMeanRgb": 238.801
+      },
+      {
+        "page": "04-lazy-range",
+        "preset0TraceMs": 0.5,
+        "preset0BakeMs": 0.7,
+        "atomicSteps": null,
+        "animationFrames": 93,
+        "backingResizes": 0,
+        "minInkPixels": 1664,
+        "minRelativeInk": 0.979,
+        "minMeanRgb": 239.414
+      },
+      {
+        "page": "05-dynamic-sparse",
+        "preset0TraceMs": 0.7,
+        "preset0BakeMs": 1.4,
+        "atomicSteps": null,
+        "animationFrames": 93,
+        "backingResizes": 0,
+        "minInkPixels": 829,
+        "minRelativeInk": 0.998,
+        "minMeanRgb": 239.979
+      },
+      {
+        "page": "06-persistent-3d",
+        "preset0TraceMs": 0.2,
+        "preset0BakeMs": 1,
+        "atomicSteps": 34,
+        "animationFrames": 93,
+        "backingResizes": 0,
+        "minInkPixels": 5184,
+        "minRelativeInk": 0.998,
+        "minMeanRgb": 237.242
+      },
+      {
+        "page": "07-permanent-tag",
+        "preset0TraceMs": 0.4,
+        "preset0BakeMs": 0.4,
+        "atomicSteps": null,
+        "animationFrames": 93,
+        "backingResizes": 0,
+        "minInkPixels": 989,
+        "minRelativeInk": 0.946,
+        "minMeanRgb": 240.24
+      },
+      {
+        "page": "08-tree-of-trees",
+        "preset0TraceMs": 0.4,
+        "preset0BakeMs": 5.4,
+        "atomicSteps": null,
+        "animationFrames": 93,
+        "backingResizes": 0,
+        "minInkPixels": 3210,
+        "minRelativeInk": 0.999,
+        "minMeanRgb": 238.24
+      },
+      {
+        "page": "09-lichao",
+        "preset0TraceMs": 0.6,
+        "preset0BakeMs": 0.4,
+        "atomicSteps": null,
+        "animationFrames": 93,
+        "backingResizes": 0,
+        "minInkPixels": 623,
+        "minRelativeInk": 0.723,
+        "minMeanRgb": 209.942
+      },
+      {
+        "page": "index",
+        "links": 9
       }
     ],
     "fileEmbeds": [
-      {
-        "page": "00-intro",
-        "viewport": "860x620"
-      },
       {
         "page": "01-build",
         "viewport": "860x620"
@@ -292,10 +266,6 @@
     ],
     "httpEmbeds": [
       {
-        "page": "00-intro",
-        "viewport": "860x620"
-      },
-      {
         "page": "01-build",
         "viewport": "860x620"
       },
@@ -334,41 +304,76 @@
     ],
     "fileThemes": [
       {
-        "page": "04-lazy-range.html",
+        "page": "01-build.html",
         "themes": [
-          {
-            "theme": "latte",
-            "minimumTextContrast": 4.77,
-            "sampledSwitchFrames": 9
-          },
-          {
-            "theme": "alabaster",
-            "minimumTextContrast": 4.84,
-            "sampledSwitchFrames": 9
-          },
-          {
-            "theme": "snow",
-            "minimumTextContrast": 4.75,
-            "sampledSwitchFrames": 9
-          },
-          {
-            "theme": "dawn",
-            "minimumTextContrast": 4.9,
-            "sampledSwitchFrames": 9
-          },
           {
             "theme": "frappe",
             "minimumTextContrast": 5.34,
             "sampledSwitchFrames": 9
           },
           {
-            "theme": "macchiato",
-            "minimumTextContrast": 6.57,
+            "theme": "latte",
+            "minimumTextContrast": 4.77,
+            "sampledSwitchFrames": 9
+          }
+        ]
+      },
+      {
+        "page": "02-point-ops.html",
+        "themes": [
+          {
+            "theme": "frappe",
+            "minimumTextContrast": 5.34,
             "sampledSwitchFrames": 9
           },
           {
-            "theme": "mocha",
-            "minimumTextContrast": 7.37,
+            "theme": "latte",
+            "minimumTextContrast": 4.77,
+            "sampledSwitchFrames": 9
+          }
+        ]
+      },
+      {
+        "page": "03-range-query.html",
+        "themes": [
+          {
+            "theme": "frappe",
+            "minimumTextContrast": 5.34,
+            "sampledSwitchFrames": 9
+          },
+          {
+            "theme": "latte",
+            "minimumTextContrast": 4.77,
+            "sampledSwitchFrames": 9
+          }
+        ]
+      },
+      {
+        "page": "04-lazy-range.html",
+        "themes": [
+          {
+            "theme": "frappe",
+            "minimumTextContrast": 5.34,
+            "sampledSwitchFrames": 9
+          },
+          {
+            "theme": "latte",
+            "minimumTextContrast": 4.77,
+            "sampledSwitchFrames": 9
+          }
+        ]
+      },
+      {
+        "page": "05-dynamic-sparse.html",
+        "themes": [
+          {
+            "theme": "frappe",
+            "minimumTextContrast": 5.34,
+            "sampledSwitchFrames": 9
+          },
+          {
+            "theme": "latte",
+            "minimumTextContrast": 4.77,
             "sampledSwitchFrames": 9
           }
         ]
@@ -377,38 +382,58 @@
         "page": "06-persistent-3d.html",
         "themes": [
           {
+            "theme": "frappe",
+            "minimumTextContrast": 5.34,
+            "sampledSwitchFrames": 9
+          },
+          {
             "theme": "latte",
             "minimumTextContrast": 4.77,
             "sampledSwitchFrames": 9
-          },
-          {
-            "theme": "alabaster",
-            "minimumTextContrast": 4.84,
-            "sampledSwitchFrames": 9
-          },
-          {
-            "theme": "snow",
-            "minimumTextContrast": 4.75,
-            "sampledSwitchFrames": 9
-          },
-          {
-            "theme": "dawn",
-            "minimumTextContrast": 4.9,
-            "sampledSwitchFrames": 9
-          },
+          }
+        ]
+      },
+      {
+        "page": "07-permanent-tag.html",
+        "themes": [
           {
             "theme": "frappe",
             "minimumTextContrast": 5.34,
             "sampledSwitchFrames": 9
           },
           {
-            "theme": "macchiato",
-            "minimumTextContrast": 6.57,
+            "theme": "latte",
+            "minimumTextContrast": 4.77,
+            "sampledSwitchFrames": 9
+          }
+        ]
+      },
+      {
+        "page": "08-tree-of-trees.html",
+        "themes": [
+          {
+            "theme": "frappe",
+            "minimumTextContrast": 5.34,
             "sampledSwitchFrames": 9
           },
           {
-            "theme": "mocha",
-            "minimumTextContrast": 7.37,
+            "theme": "latte",
+            "minimumTextContrast": 4.77,
+            "sampledSwitchFrames": 9
+          }
+        ]
+      },
+      {
+        "page": "09-lichao.html",
+        "themes": [
+          {
+            "theme": "frappe",
+            "minimumTextContrast": 5.34,
+            "sampledSwitchFrames": 9
+          },
+          {
+            "theme": "latte",
+            "minimumTextContrast": 4.77,
             "sampledSwitchFrames": 9
           }
         ]
@@ -417,38 +442,13 @@
         "page": "index.html",
         "themes": [
           {
-            "theme": "latte",
-            "minimumTextContrast": 4.77,
-            "sampledSwitchFrames": 0
-          },
-          {
-            "theme": "alabaster",
-            "minimumTextContrast": 4.84,
-            "sampledSwitchFrames": 0
-          },
-          {
-            "theme": "snow",
-            "minimumTextContrast": 4.75,
-            "sampledSwitchFrames": 0
-          },
-          {
-            "theme": "dawn",
-            "minimumTextContrast": 4.9,
-            "sampledSwitchFrames": 0
-          },
-          {
             "theme": "frappe",
             "minimumTextContrast": 5.34,
             "sampledSwitchFrames": 0
           },
           {
-            "theme": "macchiato",
-            "minimumTextContrast": 6.57,
-            "sampledSwitchFrames": 0
-          },
-          {
-            "theme": "mocha",
-            "minimumTextContrast": 7.37,
+            "theme": "latte",
+            "minimumTextContrast": 4.77,
             "sampledSwitchFrames": 0
           }
         ]
@@ -456,41 +456,76 @@
     ],
     "httpThemes": [
       {
-        "page": "04-lazy-range.html",
+        "page": "01-build.html",
         "themes": [
-          {
-            "theme": "latte",
-            "minimumTextContrast": 4.77,
-            "sampledSwitchFrames": 9
-          },
-          {
-            "theme": "alabaster",
-            "minimumTextContrast": 4.84,
-            "sampledSwitchFrames": 9
-          },
-          {
-            "theme": "snow",
-            "minimumTextContrast": 4.75,
-            "sampledSwitchFrames": 9
-          },
-          {
-            "theme": "dawn",
-            "minimumTextContrast": 4.9,
-            "sampledSwitchFrames": 9
-          },
           {
             "theme": "frappe",
             "minimumTextContrast": 5.34,
             "sampledSwitchFrames": 9
           },
           {
-            "theme": "macchiato",
-            "minimumTextContrast": 6.57,
+            "theme": "latte",
+            "minimumTextContrast": 4.77,
+            "sampledSwitchFrames": 9
+          }
+        ]
+      },
+      {
+        "page": "02-point-ops.html",
+        "themes": [
+          {
+            "theme": "frappe",
+            "minimumTextContrast": 5.34,
             "sampledSwitchFrames": 9
           },
           {
-            "theme": "mocha",
-            "minimumTextContrast": 7.37,
+            "theme": "latte",
+            "minimumTextContrast": 4.77,
+            "sampledSwitchFrames": 9
+          }
+        ]
+      },
+      {
+        "page": "03-range-query.html",
+        "themes": [
+          {
+            "theme": "frappe",
+            "minimumTextContrast": 5.34,
+            "sampledSwitchFrames": 9
+          },
+          {
+            "theme": "latte",
+            "minimumTextContrast": 4.77,
+            "sampledSwitchFrames": 9
+          }
+        ]
+      },
+      {
+        "page": "04-lazy-range.html",
+        "themes": [
+          {
+            "theme": "frappe",
+            "minimumTextContrast": 5.34,
+            "sampledSwitchFrames": 9
+          },
+          {
+            "theme": "latte",
+            "minimumTextContrast": 4.77,
+            "sampledSwitchFrames": 9
+          }
+        ]
+      },
+      {
+        "page": "05-dynamic-sparse.html",
+        "themes": [
+          {
+            "theme": "frappe",
+            "minimumTextContrast": 5.34,
+            "sampledSwitchFrames": 9
+          },
+          {
+            "theme": "latte",
+            "minimumTextContrast": 4.77,
             "sampledSwitchFrames": 9
           }
         ]
@@ -499,38 +534,58 @@
         "page": "06-persistent-3d.html",
         "themes": [
           {
+            "theme": "frappe",
+            "minimumTextContrast": 5.34,
+            "sampledSwitchFrames": 9
+          },
+          {
             "theme": "latte",
             "minimumTextContrast": 4.77,
             "sampledSwitchFrames": 9
-          },
-          {
-            "theme": "alabaster",
-            "minimumTextContrast": 4.84,
-            "sampledSwitchFrames": 9
-          },
-          {
-            "theme": "snow",
-            "minimumTextContrast": 4.75,
-            "sampledSwitchFrames": 9
-          },
-          {
-            "theme": "dawn",
-            "minimumTextContrast": 4.9,
-            "sampledSwitchFrames": 9
-          },
+          }
+        ]
+      },
+      {
+        "page": "07-permanent-tag.html",
+        "themes": [
           {
             "theme": "frappe",
             "minimumTextContrast": 5.34,
             "sampledSwitchFrames": 9
           },
           {
-            "theme": "macchiato",
-            "minimumTextContrast": 6.57,
+            "theme": "latte",
+            "minimumTextContrast": 4.77,
+            "sampledSwitchFrames": 9
+          }
+        ]
+      },
+      {
+        "page": "08-tree-of-trees.html",
+        "themes": [
+          {
+            "theme": "frappe",
+            "minimumTextContrast": 5.34,
             "sampledSwitchFrames": 9
           },
           {
-            "theme": "mocha",
-            "minimumTextContrast": 7.37,
+            "theme": "latte",
+            "minimumTextContrast": 4.77,
+            "sampledSwitchFrames": 9
+          }
+        ]
+      },
+      {
+        "page": "09-lichao.html",
+        "themes": [
+          {
+            "theme": "frappe",
+            "minimumTextContrast": 5.34,
+            "sampledSwitchFrames": 9
+          },
+          {
+            "theme": "latte",
+            "minimumTextContrast": 4.77,
             "sampledSwitchFrames": 9
           }
         ]
@@ -539,45 +594,19 @@
         "page": "index.html",
         "themes": [
           {
-            "theme": "latte",
-            "minimumTextContrast": 4.77,
-            "sampledSwitchFrames": 0
-          },
-          {
-            "theme": "alabaster",
-            "minimumTextContrast": 4.84,
-            "sampledSwitchFrames": 0
-          },
-          {
-            "theme": "snow",
-            "minimumTextContrast": 4.75,
-            "sampledSwitchFrames": 0
-          },
-          {
-            "theme": "dawn",
-            "minimumTextContrast": 4.9,
-            "sampledSwitchFrames": 0
-          },
-          {
             "theme": "frappe",
             "minimumTextContrast": 5.34,
             "sampledSwitchFrames": 0
           },
           {
-            "theme": "macchiato",
-            "minimumTextContrast": 6.57,
-            "sampledSwitchFrames": 0
-          },
-          {
-            "theme": "mocha",
-            "minimumTextContrast": 7.37,
+            "theme": "latte",
+            "minimumTextContrast": 4.77,
             "sampledSwitchFrames": 0
           }
         ]
       }
     ],
     "blogFrames": [
-      "00-intro",
       "01-build",
       "02-point-ops",
       "03-range-query",
@@ -589,19 +618,13 @@
       "09-lichao"
     ]
   },
-  "sampledAnimationFrames": 1869,
-  "sampledThemeSwitchFrames": 252,
+  "sampledAnimationFrames": 1678,
+  "sampledThemeSwitchFrames": 324,
   "themeScreenshots": [
-    "C:\\Users\\jmx18\\.gemini\\antigravity-cli\\brain\\3d11267c-a1d6-499e-90ce-cdda1550393e\\scratch\\theme-shots\\06-persistent-3d-latte.png",
-    "C:\\Users\\jmx18\\.gemini\\antigravity-cli\\brain\\3d11267c-a1d6-499e-90ce-cdda1550393e\\scratch\\theme-shots\\06-persistent-3d-alabaster.png",
-    "C:\\Users\\jmx18\\.gemini\\antigravity-cli\\brain\\3d11267c-a1d6-499e-90ce-cdda1550393e\\scratch\\theme-shots\\06-persistent-3d-snow.png",
-    "C:\\Users\\jmx18\\.gemini\\antigravity-cli\\brain\\3d11267c-a1d6-499e-90ce-cdda1550393e\\scratch\\theme-shots\\06-persistent-3d-dawn.png",
-    "C:\\Users\\jmx18\\.gemini\\antigravity-cli\\brain\\3d11267c-a1d6-499e-90ce-cdda1550393e\\scratch\\theme-shots\\04-lazy-range-alabaster.png",
-    "C:\\Users\\jmx18\\.gemini\\antigravity-cli\\brain\\3d11267c-a1d6-499e-90ce-cdda1550393e\\scratch\\theme-shots\\04-lazy-range-snow.png",
-    "C:\\Users\\jmx18\\.gemini\\antigravity-cli\\brain\\3d11267c-a1d6-499e-90ce-cdda1550393e\\scratch\\theme-shots\\04-lazy-range-dawn.png"
+    "C:\\Users\\jmx18\\.gemini\\antigravity-cli\\brain\\3d11267c-a1d6-499e-90ce-cdda1550393e\\scratch\\final-shots\\index-frappe.png",
+    "C:\\Users\\jmx18\\.gemini\\antigravity-cli\\brain\\3d11267c-a1d6-499e-90ce-cdda1550393e\\scratch\\final-shots\\06-persistent-3d-frappe.png"
   ],
   "screenshots": [
-    "00-intro.png",
     "01-build.png",
     "02-point-ops.png",
     "03-range-query.png",
@@ -615,7 +638,7 @@
   ],
   "assets": {
     "protectedFiles": 9,
-    "markdownScreenshotLinks": 10,
+    "markdownScreenshotLinks": 9,
     "mp4Files": 0
   },
   "failures": []

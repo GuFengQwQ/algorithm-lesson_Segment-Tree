@@ -10,6 +10,7 @@ import sys
 from contextlib import contextmanager
 from html import escape, unescape
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from itertools import cycle
 from pathlib import Path
 from threading import Thread
 from urllib.parse import parse_qs, unquote, urlencode, urlsplit
@@ -24,18 +25,13 @@ BLOG_VIEWPORT = {"width": 1280, "height": 800}
 MOUNT = "/blog/segtree/visualizers/"
 VISUALIZER_HOST = "segtree-viz.test"
 BLOG_HOST = "segtree-blog.test"
-THEMES = {
-    "latte":"#eff1f5","alabaster":"#faf8f5","snow":"#ffffff","dawn":"#faf4ed",
-    "frappe":"#303446","macchiato":"#24273a","mocha":"#1e1e2e",
-}
+THEMES = {"latte":"#eff1f5","frappe":"#303446"}
 TITLES = (
-    "前缀和与线段树对比","线段树的建立与 pushup","线段树单点查询与修改","线段树区间查询与复杂度",
-    "线段树带区间修改（懒标记）","动态开点线段树","可持久化线段树（3D 主席树）","标记永久化线段树",
-    "树套树（二维矩形改查）","李超线段树（一次函数最值）",
+    "线段树的建立与 pushup","线段树单点查询与修改","线段树区间查询与复杂度",
+    "线段树带区间修改","动态开点线段树","可持久化线段树","标记永久化线段树","树套树","李超线段树",
 )
 # Screenshot step, custom input, operations, expected final result.
 CASES = {
-    "00-intro": (8, "2, 4 -1, 3 6", "ADD 4 -2\nQ 2 5", 10),
     "01-build": (12, "7, -3 2, 8, 1, 5", "", 20),
     "02-point-ops": (11, "9, -4 2, 8, 1", "Q 2\nADD 2 9\nQ 2", 5),
     "03-range-query": (8, "9, -4 2, 8, 1", "Q 1 1\nQ 2 5", 7),
@@ -46,6 +42,8 @@ CASES = {
     "08-tree-of-trees": (30, "4x4", "RECT 1 4 1 4 2\nRECT 2 3 2 4 -3\nQRECT 1 4 1 4", 14),
     "09-lichao": (5, "10", "INS 1 10 2 -3\nINS 2 9 -1 10\nQ 8", 13),
 }
+
+CHAPTER_TITLES = dict(zip(CASES,TITLES,strict=True))
 
 
 def blog_html(url, title):
@@ -89,7 +87,7 @@ def hosted_site():
         def do_GET(self):
             route = urlsplit(self.path).path
             if self.headers.get("Host", "").split(":")[0] == BLOG_HOST:
-                for (module,case),title,theme in zip(CASES.items(),TITLES,tuple(THEMES)*2):
+                for (module,case),title,theme in zip(CASES.items(),TITLES,cycle(THEMES)):
                     params = {"embed":1,"step":case[0],"theme":theme}
                     if route == f"/article/{module}/":
                         path = f"http://{VISUALIZER_HOST}:{self.server.server_port}{MOUNT}{module}.html"
@@ -178,7 +176,8 @@ async def layout(page, embed=False, index=False):
         overflow:document.documentElement.scrollWidth > innerWidth ||
           (!index && document.documentElement.scrollHeight > innerHeight),
         outside:selectors.filter(s => outside(document.querySelector(s).getBoundingClientRect())),
-        media:document.querySelectorAll('video,svg').length,
+        media:document.querySelectorAll('video,svg:not(#theme-toggle svg)').length,
+        toggle:document.querySelectorAll('#theme-toggle svg').length,
         canvas:document.querySelectorAll('canvas').length,
         backing:index || [...document.querySelectorAll('canvas')].every(c =>
           c.width === Math.round(c.clientWidth*devicePixelRatio) && c.height === Math.round(c.clientHeight*devicePixelRatio)),
@@ -186,7 +185,7 @@ async def layout(page, embed=False, index=False):
       };
     }""", {"embed": embed, "index": index})
     assert not result["overflow"] and not result["outside"], result
-    assert result["media"] == 0 and result["canvas"] == (0 if index else 1) and result["backing"], result
+    assert result["toggle"] == 1 and result["media"] == 0 and result["canvas"] == (0 if index else 1) and result["backing"], result
     return result["base"]
 
 
@@ -327,10 +326,16 @@ async def verify_index(page, base, errors, screenshot):
       return [a.getAttribute('href'),bar.firstChild.textContent,img.getAttribute('src'),
         img.naturalWidth,img.naturalHeight,Math.abs(img.clientWidth/img.clientHeight-16/9)];
     })""")
-    assert len(links) == 10
+    assert len(links) == 9
     for entry,module,title in zip(links,CASES,TITLES,strict=True):
         assert entry[:5] == [f"./{module}.html?theme=latte",title,f"./screenshots/{module}.png",1280,720],entry
         assert entry[5] < .02,entry
+    grid = await page.locator(".gallery-card").evaluate_all("""cards => {
+      const boxes = cards.map(card => card.getBoundingClientRect());
+      return [new Set(boxes.map(b => b.x)).size,new Set(boxes.map(b => b.y)).size,
+        Math.max(...boxes.map(b => b.bottom)) <= innerHeight];
+    }""")
+    assert grid == [3,3,True], grid
     if screenshot:
         await page.screenshot(path=SHOTS/"index.png",scale="css")
     assert not errors, errors
@@ -343,6 +348,7 @@ async def verify_module(page,base,module,errors,screenshot):
     await page.goto(f"{url}?preset=0&step={picture}")
     assert await layout(page) == "rgb(239, 241, 245)"
     assert await page.locator("#custom").is_hidden()
+    assert await page.title() == await page.locator(".top h1").inner_text() == CHAPTER_TITLES[module]
     assert (await read_step(page))[0] == picture
     if screenshot:
         await page.screenshot(path=SHOTS/f"{module}.png",scale="css")
@@ -417,18 +423,21 @@ async def verify_module(page,base,module,errors,screenshot):
 
 
 async def verify_embed(page,base,module,errors):
-    custom = {"embed":1,"preset":1,"step":2,"theme":"dawn"}
+    custom = {"embed":1,"preset":1,"step":2,"theme":"frappe"}
     if module == "07-permanent-tag":
         custom |= {"mode":"full","input":"8","ops":"RANGE 1 8 3\nQ 2 6"}
     await page.goto(f"{base}{module}.html?{urlencode(custom)}")
     await layout(page,embed=True)
-    assert await page.locator("html").get_attribute("data-theme") == "dawn"
+    assert await page.locator("html").get_attribute("data-theme") == "frappe"
+    assert await page.title() == await page.locator(".embed-bar h1").inner_text() == CHAPTER_TITLES[module]
+    await toggle_to(page,"latte")
+    await toggle_to(page,"frappe")
     assert (await read_step(page))[0] == 2 and await page.locator(".top").count() == 0
     await page.locator("#next").click()
     assert (await read_step(page))[0] == 3
     full = await page.locator("#embed-full").get_attribute("href")
     params = parse_qs(urlsplit(full).query)
-    assert "embed" not in params and params["step"] == ["3"] and params["theme"] == ["dawn"]
+    assert "embed" not in params and params["step"] == ["3"] and params["theme"] == ["frappe"]
     if module == "07-permanent-tag":
         assert params["input"] == ["full 8"] and params["mode"] == ["full"]
         assert params["ops"] == [custom["ops"]]
@@ -469,7 +478,8 @@ def verify_files():
     original = subprocess.check_output(["git","show","HEAD:CORRECTIONS_SUMMARY.md"],cwd=repo).decode("utf-8")
     assert summary.split("## 3.",1)[0] == original.split("## 3.",1)[0]
     entries = re.findall(r"\]\((visualizers/screenshots/[^)]+)\)\]\((visualizers/[^)]+\.html)\)",summary)
-    assert len(set(entries)) == 10 and all((repo/img).is_file() and (repo/url).is_file() for img,url in entries)
+    assert len(set(entries)) == 9 and all((repo/img).is_file() and (repo/url).is_file() for img,url in entries)
+    assert re.findall(r"\[!\[([^\]]+)\]\(visualizers/screenshots/",summary) == list(TITLES)
     return {"protectedFiles":len(protected),"markdownScreenshotLinks":len(entries),"mp4Files":0}
 
 
@@ -477,17 +487,29 @@ def rgb(hex_color):
     return [int(hex_color[i:i+2],16) for i in (1,3,5)]
 
 
+async def toggle_to(page,name):
+    button = page.locator("#theme-toggle")
+    label = "切换到暗色" if name == "frappe" else "切换到亮色"
+    await expect(button).to_have_attribute("title",label)
+    await expect(button).to_have_attribute("aria-label",label)
+    await button.click()
+    await expect(page.locator("html")).to_have_attribute("data-theme",name)
+    active = ".sun-icon" if name == "frappe" else ".moon-icon"
+    hidden = ".moon-icon" if name == "frappe" else ".sun-icon"
+    await expect(button.locator(active)).to_have_css("opacity","1")
+    await expect(button.locator(hidden)).to_have_css("opacity","0")
+
+
 async def verify_themes(page,base,route,errors):
     is_index = route == "index.html"
-    step = "?step=32" if route.startswith("06") else "?step=9" if not is_index else ""
+    step = "" if is_index else f"?step={CASES[Path(route).stem][0]}"
     await page.goto(base+route+step)
     results = []
-    for name,base_hex in THEMES.items():
-        await page.locator(".theme-picker summary").click()
-        button = page.locator(f'[data-choice="{name}"]')
-        assert await page.locator(".theme-options .theme-dot").count() == 7
+    for name in ("frappe","latte"):
+        base_hex = THEMES[name]
+        button = page.locator("#theme-toggle")
         if is_index:
-            await button.click()
+            await toggle_to(page,name)
         else:
             samples = await button.evaluate("""async button => {
               const canvas = document.querySelector('canvas');
@@ -519,8 +541,7 @@ async def verify_themes(page,base,route,errors):
             assert samples["dimensions"] == samples["after"] and samples["same"],samples
             assert all(frame["bg"] == rgb(base_hex) and frame["theme"] == name and frame["ink"] > 55
                        for frame in samples["frames"][1:]),samples
-            if samples["frames"][0]["theme"] != name:
-                assert samples["frames"][0]["hash"] != samples["frames"][1]["hash"],samples
+            assert samples["frames"][0]["theme"] != name and samples["frames"][0]["hash"] != samples["frames"][1]["hash"],samples
         await expect(page.locator("html")).to_have_attribute("data-theme",name)
         assert await page.evaluate("localStorage.getItem('segtree.theme')") == name
         assert await layout(page,index=is_index) == f"rgb({', '.join(map(str,rgb(base_hex)))})"
@@ -540,44 +561,42 @@ async def verify_themes(page,base,route,errors):
         assert contrast >= 4.5, (name,contrast)
         results.append({"theme":name,"minimumTextContrast":round(contrast,2),
                         "sampledSwitchFrames":0 if is_index else len(samples["frames"])-1})
+    await toggle_to(page,"frappe")
     await page.reload()
-    await expect(page.locator("html")).to_have_attribute("data-theme","mocha")
-    for name in THEMES:
-        await page.goto(base+route+(step+"&" if step else "?")+f"theme={name}")
+    await expect(page.locator("html")).to_have_attribute("data-theme","frappe")
+    for param,name in (("latte","latte"),("frappe","frappe"),("light","latte"),("dark","frappe")):
+        await page.goto(base+route+(step+"&" if step else "?")+f"theme={param}")
         await expect(page.locator("html")).to_have_attribute("data-theme",name)
-    assert await page.evaluate("localStorage.getItem('segtree.theme')") == "mocha"
+    assert await page.evaluate("localStorage.getItem('segtree.theme')") == "frappe"
 
     if is_index:
         await page.goto(base+route)
-        await page.locator(".theme-picker summary").click()
-        await page.locator('[data-choice="dawn"]').click()
-        await page.locator(".gallery-card").nth(6).click()
-        await expect(page.locator("html")).to_have_attribute("data-theme","dawn")
+        await page.locator(".gallery-card").nth(5).click()
+        await expect(page.locator("html")).to_have_attribute("data-theme","frappe")
         await page.locator(".back").click()
-        await expect(page.locator("html")).to_have_attribute("data-theme","dawn")
+        await expect(page.locator("html")).to_have_attribute("data-theme","frappe")
+        await page.goto(base+"06-persistent-3d.html")
+        await expect(page.locator("html")).to_have_attribute("data-theme","frappe")
     else:
-        await page.locator(".theme-picker summary").click()
-        await page.locator('[data-choice="snow"]').click()
         await page.locator("#copy-embed").click()
         code = await page.locator("#embed-code").input_value()
-        assert "theme=snow" in code and "embed=1" in code,code
+        assert "theme=frappe" in code and "embed=1" in code,code
     assert not errors, errors
     return {"page":route,"themes":results}
 
 
-async def comparison_shots(context,base,directory):
+async def frappe_shots(context,base,directory):
     directory.mkdir(parents=True,exist_ok=True)
     page = await context.new_page()
     output = []
     try:
-        for module,themes in (("06-persistent-3d",tuple(THEMES)[:4]),("04-lazy-range",tuple(THEMES)[1:4])):
-            for name in themes:
-                step = 32 if module.startswith("06") else 9
-                await page.goto(f"{base}{module}.html?theme={name}&step={step}")
-                await expect(page.locator("html")).to_have_attribute("data-theme",name)
-                path = directory/f"{module}-{name}.png"
-                await page.screenshot(path=path,scale="css")
-                output.append(str(path))
+        for module in ("index","06-persistent-3d"):
+            step = "" if module == "index" else "&step=32"
+            await page.goto(f"{base}{module}.html?theme=latte{step}")
+            await toggle_to(page,"frappe")
+            path = directory/f"{module}-frappe.png"
+            await page.screenshot(path=path,scale="css")
+            output.append(str(path))
     finally:
         await page.close()
     return output
@@ -631,18 +650,18 @@ async def verify(args):
                 await asyncio.gather(*(check_embed(module) for module in CASES))
                 await embed_context.close()
 
-                for route in ("index.html","04-lazy-range.html","06-persistent-3d.html"):
+                for route in ("index.html",*(f"{module}.html" for module in CASES)):
                     theme_context = await browser.new_context(viewport=VIEWPORT,device_scale_factor=2)
                     await check(theme_context,protocol+"Themes",route,lambda p,e: verify_themes(p,base,route,e),origin)
                     await theme_context.close()
 
-            if args.theme_shots:
+            if args.final_shots:
                 context = await browser.new_context(viewport=VIEWPORT,device_scale_factor=2)
-                theme_shots = await comparison_shots(context,hosted,args.theme_shots)
+                theme_shots = await frappe_shots(context,hosted,args.final_shots)
                 await context.close()
 
             context = await browser.new_context(viewport=BLOG_VIEWPORT,device_scale_factor=2)
-            for module,theme in zip(CASES,tuple(THEMES)*2):
+            for module,theme in zip(CASES,cycle(THEMES)):
                 await check(context,"blogFrames",module,lambda p,e: verify_blog(p,blog,hosted,module,theme,e),
                             hosted.split(MOUNT)[0],blog.rstrip("/"))
             await context.close()
@@ -667,8 +686,8 @@ async def verify(args):
         for path in [*(SHOTS/name for name in screenshots),*(Path(path) for path in theme_shots)]:
             assert path.read_bytes()[16:24] == bytes.fromhex("00000500000002d0"),path
         assert all((SHOTS/"index.png").stat().st_mtime_ns >= (SHOTS/f"{module}.png").stat().st_mtime_ns for module in CASES)
-        if args.theme_shots:
-            assert len(theme_shots) == 7
+        if args.final_shots:
+            assert len(theme_shots) == 2
     except Exception as error:
         failures.append({"page":"repository","error":str(error)})
 
@@ -692,6 +711,6 @@ async def verify(args):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--chromium",type=Path,help="installed Chromium executable")
-    parser.add_argument("--theme-shots",type=Path,help="write the seven comparison screenshots to this directory")
+    parser.add_argument("--final-shots",type=Path,help="write the two Frappé screenshots to this directory")
     parser.add_argument("--report",type=Path,help="write the complete verification report as JSON")
     raise SystemExit(asyncio.run(verify(parser.parse_args())))

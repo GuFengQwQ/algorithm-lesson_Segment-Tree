@@ -1,4 +1,4 @@
-/* Deterministic algorithm traces shared by both Canvas editions. */
+/* Deterministic algorithm traces for the Canvas visualizer. */
 (() => {
   'use strict';
 
@@ -8,19 +8,16 @@
   }
   const array = '初始数组';
   const domain = '值域上限 V';
-  lesson('00-intro', '引入 · 前缀和与线段树', '同一次修改，为什么两种结构的代价不同？', array, 'ADD pos x / Q L R / RANGE L R x', [
-    ['从首位更新', '1 2 3 4 5 6 7 8', 'ADD 1 3\nQ 2 6\nRANGE 3 5 2'], ['末位更新', '3 1 4 1 5 9', 'ADD 6 -4\nQ 1 6\nADD 1 2'], ['比较多次更新', '2 4 6 8', 'ADD 2 5\nADD 1 -1\nQ 1 4'],
-  ]);
-  lesson('01-build', '线段树的建立', '沿 DFS 下潜分割区间，回溯时由 pushup 合并区间和。', array, '', [
+  lesson('01-build', '线段树的建立与 pushup', '沿 DFS 下潜分割区间，回溯时由 pushup 合并区间和。', array, '', [
     ['五个叶子', '1 2 3 4 5'], ['两个元素', '7 -3'], ['八叶满树', '2 7 1 8 2 8 1 8'],
   ]);
-  lesson('02-point-ops', '单点查询与修改', '沿唯一分支抵达叶子，修改后逐层重算祖先。', array, 'Q pos / ADD pos x', [
+  lesson('02-point-ops', '线段树单点查询与修改', '沿唯一分支抵达叶子，修改后逐层重算祖先。', array, 'Q pos / ADD pos x', [
     ['查询再更新', '1 2 3 4 5', 'Q 3\nADD 2 4\nQ 2'], ['最右叶与负增量', '4 0 -3 8', 'ADD 4 -10\nQ 4'], ['反复修改同一点', '6 5 4 3 2 1', 'ADD 1 3\nADD 1 -9\nQ 1'],
   ]);
-  lesson('03-range-query', '区间查询与访问界', '追踪完全覆盖、部分相交与剪枝，数一数每层访问了几个节点。', array, 'Q L R', [
+  lesson('03-range-query', '线段树区间查询与复杂度', '追踪完全覆盖、部分相交与剪枝，数一数每层访问了几个节点。', array, 'Q L R', [
     ['跨过分界线', '1 2 3 4 5 6 7 8', 'Q 2 7'], ['根节点直接命中', '2 7 1 8 2', 'Q 1 5\nQ 3 3'], ['两侧继续分解', '1 1 2 3 5 8 13 21 34 55', 'Q 2 9\nQ 4 8'],
   ]);
-  lesson('04-lazy-range', '区间修改与懒标记', '完整区间先记账，需要读写子区间时再 pushdown。', array, 'RANGE L R x / Q L R / ADD pos x', [
+  lesson('04-lazy-range', '线段树带区间修改', '完整区间先记账，需要读写子区间时再 pushdown。', array, 'RANGE L R x / Q L R / ADD pos x', [
     ['先挂起再下传', '1 2 3 4 5 6 7 8', 'RANGE 1 8 3\nQ 2 5'], ['抵消两次增量', '4 1 7 2', 'RANGE 1 4 5\nRANGE 1 4 -5\nQ 2 3'], ['单点触发下传', '0 0 0 0 0 0', 'RANGE 1 3 4\nADD 2 -2\nQ 1 3'],
   ]);
   lesson('05-dynamic-sparse', '动态开点线段树', '只在修改路径上分配节点，查询空指针直接返回 0。', domain, 'ADD pos x / Q L R', [
@@ -29,10 +26,10 @@
   lesson('06-persistent-3d', '可持久化线段树', '每个版本复制一条新链，跨层虚线指向复用的旧节点。', domain, 'ADD pos x / Q l r L R', [
     ['四次插入', '4', 'ADD 2 3\nADD 4 5\nADD 1 2\nADD 2 4\nQ 2 4 1 2'], ['八点与左右复用', '8', 'ADD 7 3\nADD 2 5\nADD 8 2\nQ 1 3 5 8'], ['同一叶的历史', '4', 'ADD 2 7\nADD 2 -3\nADD 2 2\nQ 2 3 2 2'],
   ]);
-  lesson('07-permanent-tag', '标记永久化', '标记保留在原节点，用查询路径或交集长度计算贡献。', '模式与长度', 'RANGE L R x / QPOS pos / Q L R', [
+  lesson('07-permanent-tag', '标记永久化线段树', '标记保留在原节点，用查询路径或交集长度计算贡献。', '模式与长度', 'RANGE L R x / QPOS pos / Q L R', [
     ['基础 · 路径累加', 'basic 4', 'RANGE 1 4 3\nRANGE 1 2 2\nQPOS 2'], ['满血 · 区间交集', 'full 8', 'RANGE 2 7 4\nRANGE 1 8 3\nQ 3 6'], ['满血 · 单点退化', 'full 4', 'RANGE 2 4 5\nRANGE 3 3 -2\nQPOS 3\nQ 2 4'],
   ]);
-  lesson('08-tree-of-trees', '树套树 · 二维矩形', '在外层分解行区间，用内层 val 树与 tag 树处理列区间。', '网格尺寸', 'RECT x1 x2 y1 y2 x / QRECT x1 x2 y1 y2', [
+  lesson('08-tree-of-trees', '树套树', '在外层分解行区间，用内层 val 树与 tag 树处理列区间。', '网格尺寸', 'RECT x1 x2 y1 y2 x / QRECT x1 x2 y1 y2', [
     ['两个矩形相交', '4x4', 'RECT 1 4 1 2 2\nRECT 2 3 2 4 3\nQRECT 2 4 2 3'], ['全图挂标记', '4x4', 'RECT 1 4 1 4 2\nQRECT 2 3 2 3'], ['相邻行与负增量', '4x4', 'RECT 1 2 1 3 5\nRECT 3 4 2 4 -3\nQRECT 1 4 1 4'],
   ]);
   lesson('09-lichao', '李超线段树', '中点胜者留在节点，另一条直线只到可能反超的半区间。', domain, 'INS L R k b / Q x', [
@@ -51,7 +48,7 @@
     const delta = lineValue(line,x)-lineValue(other,x);
     return delta > 0 || (delta === 0 && line.id < other.id);
   }
-  const jump = { intro: '00-intro', build: '01-build', point: '02-point-ops', query: '03-range-query', lazy: '04-lazy-range', sparse: '05-dynamic-sparse', persistent: '06-persistent-3d', permanent: '07-permanent-tag', outer: '08-tree-of-trees', lichao: '09-lichao' };
+  const jump = { build: '01-build', point: '02-point-ops', lazy: '04-lazy-range', sparse: '05-dynamic-sparse', persistent: '06-persistent-3d', permanent: '07-permanent-tag', outer: '08-tree-of-trees', lichao: '09-lichao' };
 
   function checked(value, min, max, label) {
     if (!/^[+-]?\d+$/.test(value) || Number(value) < min || Number(value) > max)
@@ -65,8 +62,7 @@
     let values, mode, domain;
     if (config.inputLabel === array) {
       values = split(input).map(v => checked(v, -1000000, 1000000, '数组元素：'));
-      const [min,max] = id === jump.intro ? [4,10] : [2,12];
-      if (values.length < min || values.length > max) throw Error(`请输入 ${min} 到 ${max} 个数组元素，可用空格或逗号分隔。`);
+      if (values.length < 2 || values.length > 12) throw Error('请输入 2 到 12 个数组元素，可用空格或逗号分隔。');
       domain = values.length;
     } else if (id === jump.permanent) {
       const match = /^(basic|full)\s+([48])$/i.exec(input.trim());
@@ -167,11 +163,8 @@
     const {values,domain,ops} = config;
     const root = tree(1,domain);
     fill(root,values);
-    const prefix = () => values.map((_, i) => sum(values.slice(0, i+1)));
-    const totals = [0,0];
-    const intro = id === jump.intro;
-    const lazy = id === jump.lazy || intro;
-    out.add('初始区间和', '每个节点存储自己的区间和。选择下一步执行第一条命令。', {nodes:nodes(root), values, prefix:prefix(), totals});
+    const lazy = id === jump.lazy;
+    out.add('初始区间和', '每个节点存储自己的区间和。选择下一步执行第一条命令。', {nodes:nodes(root)});
     for (const op of ops) {
       out.operation(op);
       const [a,b,c] = op.args;
@@ -180,10 +173,7 @@
       const l = a, r = isPoint ? a : b;
       const delta = isQuery ? 0 : isPoint ? b : c;
       const marks = {}, visits = [], terms = [];
-      const prefixWork = isQuery ? (l === 1 ? 1 : 2) : domain-l+1;
-      let visitsNow = 0;
-      const prefixBefore = prefix();
-      const emit = (title,detail,node,extra = {}) => out.add(title,detail,{nodes:nodes(root),values, marks, visits, terms, prefix:prefix(), prefixBefore, prefixWork, treeWork:visitsNow, totals, range:[l,r], isQuery, focus:node?.h, ...extra});
+      const emit = (title,detail,node,extra = {}) => out.add(title,detail,{nodes:nodes(root),marks,visits,terms,range:[l,r],focus:node?.h,...extra});
       function increase(node, amount) {
         node.sum += amount * (node.r-node.l+1);
         if (lazy && node.l < node.r) node.tag += amount;
@@ -191,7 +181,6 @@
       function visit(node) {
         const {l:lo,r:hi,depth} = node;
         visits[depth] = (visits[depth] || 0) + 1;
-        visitsNow++;
         if (covered(node,l,r)) {
           mark(marks,node,'green');
           if (isQuery) {
@@ -225,12 +214,9 @@
         }
         return subtotal;
       }
-      if (!isQuery) for (let i = l-1; i < r; i++) values[i] += delta;
       const result = visit(root);
-      totals[0] += prefixWork;
-      totals[1] += visitsNow;
       const formula = isQuery ? `${terms.join(' + ')} = ${result}` : `v[1] = ${root.sum}`;
-      emit(isQuery ? '得到查询结果' : '修改完成', intro && isQuery ? `前缀和相减与线段树分块求和都得到 ${result}。` : formula, root, {formula, result:isQuery ? result : root.sum, complete:true});
+      emit(isQuery ? '得到查询结果' : '修改完成',formula,root,{formula,result:isQuery ? result : root.sum});
     }
   }
 

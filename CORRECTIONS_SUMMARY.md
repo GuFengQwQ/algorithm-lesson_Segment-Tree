@@ -172,24 +172,23 @@ while (q--) {
 
 ## 3. 可视化使用与 `lesson.md` 嵌入
 
-[线段树总览](visualizers/index.html)包含 10 个演示。点击预览卡片进入对应模块，选择三个教学预设中的一个，或点「输入」运行自定义数据。用方向键、进度条或播放栏步进，空格播放或暂停。
+[线段树总览](visualizers/index.html)包含 9 个演示。点击预览卡片进入对应模块，选择三个教学预设中的一个，或点「输入」运行自定义数据。用方向键、进度条或播放栏步进，空格播放或暂停。
 
 演示通过 HiDPI Canvas 绘制预计算的步骤和几何关键帧，常速过渡约 280 ms。主席树的第一个预设包含 34 步，逐步展示版本根节点、复用虚线、新子节点与实线、叶子赋值以及逐层 `pushup`。可拖拽旋转、滚轮缩放、切换视角并比较版本。
 
-默认配色为 Catppuccin Latte。右上角可实时切换四套亮色和三套暗色，浏览器会记住所选配色。链接中的 `theme` 参数可指定当前演示的配色。
+默认配色为 Catppuccin Latte。点右上角月亮切换到暗色 Catppuccin Frappé，点太阳切回亮色。浏览器会记住所选配色，链接可用 `theme` 参数指定配色。
 
-所有页面均可通过 `file://` 直接打开。下方 10 条 Markdown 可贴到讲义对应小节，从截图跳到演示页面。
+所有页面均可通过 `file://` 直接打开。下方 9 条 Markdown 可贴到讲义对应小节，从截图跳到演示页面。
 
 ```markdown
-[![引入 · 前缀和与线段树](visualizers/screenshots/00-intro.png)](visualizers/00-intro.html)
-[![建树与 pushup](visualizers/screenshots/01-build.png)](visualizers/01-build.html)
-[![单点查询与修改](visualizers/screenshots/02-point-ops.png)](visualizers/02-point-ops.html)
-[![区间查询与复杂度](visualizers/screenshots/03-range-query.png)](visualizers/03-range-query.html)
-[![区间修改与懒标记](visualizers/screenshots/04-lazy-range.png)](visualizers/04-lazy-range.html)
+[![线段树的建立与 pushup](visualizers/screenshots/01-build.png)](visualizers/01-build.html)
+[![线段树单点查询与修改](visualizers/screenshots/02-point-ops.png)](visualizers/02-point-ops.html)
+[![线段树区间查询与复杂度](visualizers/screenshots/03-range-query.png)](visualizers/03-range-query.html)
+[![线段树带区间修改](visualizers/screenshots/04-lazy-range.png)](visualizers/04-lazy-range.html)
 [![动态开点线段树](visualizers/screenshots/05-dynamic-sparse.png)](visualizers/05-dynamic-sparse.html)
-[![主席树的 3D 版本层](visualizers/screenshots/06-persistent-3d.png)](visualizers/06-persistent-3d.html)
-[![标记永久化](visualizers/screenshots/07-permanent-tag.png)](visualizers/07-permanent-tag.html)
-[![二维树套树](visualizers/screenshots/08-tree-of-trees.png)](visualizers/08-tree-of-trees.html)
+[![可持久化线段树](visualizers/screenshots/06-persistent-3d.png)](visualizers/06-persistent-3d.html)
+[![标记永久化线段树](visualizers/screenshots/07-permanent-tag.png)](visualizers/07-permanent-tag.html)
+[![树套树](visualizers/screenshots/08-tree-of-trees.png)](visualizers/08-tree-of-trees.html)
 [![李超线段树](visualizers/screenshots/09-lichao.png)](visualizers/09-lichao.html)
 ```
 
@@ -221,13 +220,13 @@ while (q--) {
 
 在已部署模块的正常页面选择预设或运行自定义输入，跳到希望分享的步骤，再点「嵌入」。粘贴到支持原生 HTML 的 Markdown 文章中。若渲染器会过滤 `<iframe>`，可用同一段 HTML 制作主题组件或短代码。网页上复制出的代码带有当前部署的绝对地址。本地 `file://` 页面复制出的 `./visualizers/…` 从文章网址解析，可将 `visualizers/` 放到该网址对应目录，或将 `src` 改为已发布的 HTTPS 地址。
 
-下面的示例用 Catppuccin Latte 配色从第 30 步打开二维树套树。替换 `src` 中的部署地址即可。
+下面的示例用 Catppuccin Latte 配色从第 30 步打开「树套树」。替换 `src` 中的部署地址即可。
 
 ```html
 <iframe
   id="segtree-viz"
   src="https://blog.example.com/notes/visualizers/08-tree-of-trees.html?embed=1&amp;preset=0&amp;step=30&amp;theme=latte"
-  title="二维树套树交互演示"
+  title="树套树"
   height="620"
   loading="lazy"
   allowfullscreen
@@ -243,7 +242,7 @@ while (q--) {
 | `input` | 初始数组或值域，也可以是网格尺寸。例 `1 2 3 4`、`8`、`4x4`。 |
 | `ops` | 自定义操作序列，每行一条命令。使用 `URLSearchParams` 编码空格、换行和其他字符。 |
 | `mode=basic` 或 `mode=full` | 仅用于 `07-permanent-tag`。配合 `input=4` 或 `input=8` 选择模式与区间长度。 |
-| `theme` | 指定配色，可用 `latte`、`alabaster`、`snow`、`dawn`、`frappe`、`macchiato`、`mocha`。URL 参数优先于已保存的配色，复制嵌入代码时会带上当前配色。 |
+| `theme` | `latte` 使用 Catppuccin Latte，`frappe` 使用 Catppuccin Frappé。亦可用 `light` 或 `dark`。URL 参数优先于本机保存的配色，复制嵌入代码时会带上当前配色。 |
 
 用 `URLSearchParams` 生成自定义演示链接，便于输入多行命令。以下示例可运行在浏览器控制台，得到的 URL 可放入 iframe 的 `src`。手写 HTML 属性时用 `&amp;` 分隔查询参数。
 
@@ -255,7 +254,7 @@ demo.search = new URLSearchParams({
   mode: 'full',
   ops: 'RANGE 1 8 3\nQ 2 6',
   step: '3',
-  theme: 'dawn',
+  theme: 'frappe',
 }).toString();
 console.log(demo.href);
 ```

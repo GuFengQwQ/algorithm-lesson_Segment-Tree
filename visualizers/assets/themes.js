@@ -2,23 +2,20 @@
 (() => {
   'use strict';
   const keys = 'base mantle crust surface edge ink muted quiet blue sapphire green amber peach red teal mauve ceramic'.split(' ');
-  const palette = (name,dark,hex) => ({
-    name,dark,colors:Object.fromEntries(hex.split(' ').map((value,i) => [keys[i],'#'+value])),
-  });
+  const palette = hex => Object.fromEntries(hex.split(' ').map((value,i) => [keys[i],'#'+value]));
   const palettes = {
-    latte: palette('Catppuccin Latte',false,'eff1f5 e6e9ef dce0e8 ccd0da bcc0cc 4c4f69 6c6f85 9ca0b0 1e66f5 209fb5 40a02b df8e1d fe640b d20f39 179299 8839ef dce5f1'),
-    alabaster: palette('宣纸素墨',false,'faf8f5 f2efe9 eae4dc e5e0d8 d4cabd 1c1917 57534e 958780 2563eb 0369a1 15803d ca8a04 ea580c dc2626 0d9488 7c3aed eee5da'),
-    snow: palette('极光雪白',false,'ffffff f8fafc eef4fa e2e8f0 cbd5e1 0f172a 64748b 899bb1 0284c7 0369a1 059669 d97706 ea580c e11d48 0891b2 4f46e5 dcecf9'),
-    dawn: palette('Rosé Pine Dawn',false,'faf4ed f2e9e1 ece2d9 dfdad9 cecacd 575279 797593 9893a5 286983 286983 56949f ea9d34 d7827e b4637a 286983 907aa9 efe0e6'),
-    frappe: palette('Catppuccin Frappé',true,'303446 292c3c 232634 414559 51576d c6d0f5 a5adce 737994 8caaee 85c1dc a6d189 e5c890 ef9f76 e78284 81c8be ca9ee6 51576d'),
-    macchiato: palette('Catppuccin Macchiato',true,'24273a 1e2030 181926 363a4f 494d64 cad3f5 a5adcb 6e738d 8aadf4 7dc4e4 a6da95 eed49f f5a97f ed8796 8bd5ca c6a0f6 494d64'),
-    mocha: palette('Catppuccin Mocha',true,'1e1e2e 181825 11111b 313244 45475a cdd6f4 a6adc8 6c7086 89b4fa 74c7ec a6e3a1 f9e2af fab387 f38ba8 94e2d5 cba6f7 45475a'),
+    latte: palette('eff1f5 e6e9ef dce0e8 ccd0da bcc0cc 4c4f69 6c6f85 9ca0b0 1e66f5 209fb5 40a02b df8e1d fe640b d20f39 179299 8839ef dce5f1'),
+    frappe: palette('303446 292c3c 232634 414559 51576d c6d0f5 a5adce 737994 8caaee 85c1dc a6d189 e5c890 ef9f76 e78284 81c8be ca9ee6 51576d'),
   };
   const tokens = Object.fromEntries(keys.map(key => [key,key]));
   const storageKey = 'segtree.theme';
-  const params = new URLSearchParams(location.search);
   const valid = value => Object.hasOwn(palettes,value) ? value : null;
-  const fromURL = valid(params.get('theme'));
+  const urlTheme = () => {
+    const value = new URLSearchParams(location.search).get('theme');
+    if (value === 'light') return 'latte';
+    if (value === 'dark') return 'frappe';
+    return valid(value);
+  };
   const saved = () => {
     try { return valid(localStorage.getItem(storageKey)); }
     catch { return null; }
@@ -46,9 +43,9 @@
     if (name === current) return;
     current = name;
     const root = document.documentElement;
-    const {dark,colors} = palettes[name];
+    const colors = palettes[name];
     root.dataset.theme = name;
-    root.style.colorScheme = dark ? 'dark' : 'light';
+    root.style.colorScheme = name === 'frappe' ? 'dark' : 'light';
     textColors = {};
     for (const [key,color] of Object.entries(colors)) {
       root.style.setProperty('--'+key,color);
@@ -62,55 +59,43 @@
   function choose(name) {
     if (!valid(name)) return;
     try { localStorage.setItem(storageKey,name); } catch { /* The theme still travels with local links. */ }
-    if (params.has('theme')) {
-      const url = new URL(location.href);
+    const url = new URL(location.href);
+    if (url.searchParams.has('theme')) {
       url.searchParams.set('theme',name);
       try { history.replaceState(null,'',url); } catch { /* Some file origins disallow history writes. */ }
     }
     apply(name);
   }
   function mount(host) {
-    host.innerHTML = `<details class="theme-picker">
-      <summary aria-label="配色"><i class="theme-dot" aria-hidden="true"></i><span class="current-theme"></span></summary>
-      <div class="theme-options" aria-label="配色">${Object.entries(palettes).map(([id,{name,colors}]) =>
-        `<button type="button" data-choice="${id}" aria-pressed="false"><i class="theme-dot" aria-hidden="true" style="--dot:${colors.blue};--dot-bg:${colors.base}"></i>${name}</button>`
-      ).join('')}</div></details>`;
-    const picker = host.querySelector('details'), summary = picker.querySelector('summary');
+    host.innerHTML = `<button type="button" id="theme-toggle" class="theme-toggle">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.55"
+        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+        <path class="moon-icon" d="M20.5 15.1A8.5 8.5 0 0 1 8.9 3.5a8.8 8.8 0 1 0 11.6 11.6Z"/>
+        <g class="sun-icon">
+          <circle cx="12" cy="12" r="4"/>
+          <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/>
+        </g>
+      </svg>
+    </button>`;
+    const button = host.firstElementChild;
     const update = () => {
-      const {name} = palettes[current];
-      summary.setAttribute('aria-label',`配色 · ${name}`);
-      summary.querySelector('.current-theme').textContent = name;
-      for (const button of picker.querySelectorAll('[data-choice]')) {
-        button.setAttribute('aria-pressed',String(button.dataset.choice === current));
-      }
+      const label = current === 'latte' ? '切换到暗色' : '切换到亮色';
+      button.title = label;
+      button.setAttribute('aria-label',label);
     };
-    picker.addEventListener('click',event => {
-      const button = event.target.closest('[data-choice]');
-      if (!button) return;
-      choose(button.dataset.choice);
-      picker.open = false;
-      summary.focus();
-    });
-    picker.addEventListener('keydown',event => {
-      if (event.key !== 'Escape' || !picker.open) return;
-      picker.open = false;
-      summary.focus();
-    });
-    document.addEventListener('pointerdown',event => {
-      if (!picker.contains(event.target)) picker.open = false;
-    });
+    button.addEventListener('click',() => choose(current === 'latte' ? 'frappe' : 'latte'));
     window.addEventListener('segtree-theme',update);
     update();
   }
 
-  apply(fromURL ?? saved() ?? 'latte');
+  apply(urlTheme() ?? saved() ?? 'latte');
   window.addEventListener('storage',event => {
-    if (!fromURL && event.key === storageKey) apply(saved() ?? 'latte');
+    if (!urlTheme() && event.key === storageKey) apply(saved() ?? 'latte');
   });
   globalThis.VizThemes = {
     tokens,mix,forText,mount,
     get name() { return current; },
-    get colors() { return palettes[current].colors; },
-    get dark() { return palettes[current].dark; },
+    get colors() { return palettes[current]; },
+    get dark() { return current === 'frappe'; },
   };
 })();
