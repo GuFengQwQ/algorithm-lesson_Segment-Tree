@@ -279,13 +279,9 @@
     let allocated = 0;
     const size = flatten(base).length;
     const ref = node => ({v:node.version,h:node.h});
-    const cover = (node,l,r) => {
-      if (!overlap(node.l,node.r,l,r)) return [];
-      if (covered(node,l,r)) return [ref(node)];
-      return children(node).flatMap(child => cover(child,l,r));
-    };
-    const emit = (event,pair,formula,extra) => out.snapshot({
-      event,pair,formula,roots:[...roots],allocated,fullCopy:(roots.length-1)*size,...extra,
+    const emit = (event,pair,formula,oldNode,newNode,extra) => out.snapshot({
+      event,pair,formula,roots:[...roots],allocated,fullCopy:(roots.length-1)*size,
+      rt1:oldNode ? ref(oldNode) : null,rt2:newNode ? ref(newNode) : null,...extra,
     });
     emit('base',[0,0],'rt[0] = 0');
     for (const op of ops) {
@@ -306,7 +302,7 @@
           if (!old.left) {
             const value = current.sum + delta;
             write({...current,sum:value});
-            emit('leaf',pair,`a[${pos}] = ${current.sum} + (${delta}) = ${value}`,{pulseNode:ref(current)});
+            emit('leaf',pair,`a[${pos}] = ${current.sum} + (${delta}) = ${value}`,old,current,{pulseNode:ref(current)});
             return;
           }
           const side = pos <= old.left.r ? 'left' : 'right';
@@ -315,12 +311,12 @@
           const from = ref(current);
           current = {...current,[other]:shared};
           write(current);
-          emit('reuse',pair,`${other === 'left' ? 'ls' : 'rs'}[${path}] → rt[${shared.version}]${interval(shared)}`,{
+          emit('reuse',pair,`${other === 'left' ? 'ls' : 'rs'}[${path}] → rt[${shared.version}]${interval(shared)}`,old,current,{
             newEdge:{from,to:ref(shared),shared:true},
           });
           const child = copyNode(old[side]);
           write({...current,[side]:child});
-          emit('link',pair,`rt[${version}]${interval(current)} → ${interval(child)}`,{
+          emit('link',pair,`rt[${version}]${interval(current)} → ${interval(child)}`,old[side],child,{
             newNode:ref(child),newEdge:{from,to:ref(child),shared:false},
           });
           descend(old[side],child.h,() => read()[side],node => write({...read(),[side]:node}));
@@ -328,22 +324,38 @@
           const {left,right} = current;
           const value = left.sum + right.sum;
           write({...current,sum:value});
-          emit('pushup',pair,`v${interval(current)} = ${left.sum} + ${right.sum} = ${value}`,{
+          emit('pushup',pair,`v${interval(current)} = ${left.sum} + ${right.sum} = ${value}`,old,current,{
             pulseNode:from,pushup:[ref(left),ref(right)],result:path === 1 ? value : undefined,
           });
         }
         const root = copyNode(previous);
         roots.push(root);
-        emit('root',pair,`rt[${version}] ← rt[${version-1}]`,{newNode:ref(root)});
+        emit('root',pair,`rt[${version}] ← rt[${version-1}]`,previous,root,{newNode:ref(root)});
         descend(previous,1,() => roots[version],node => { roots[version] = node; });
       } else {
         const [l,r,L,R] = op.args;
         const pair = [l-1,r];
-        const newer = difference(roots[r],L,R);
-        const older = difference(roots[l-1],L,R);
-        emit('query',pair,`rt[${r}] − rt[${l-1}] = ${newer} − ${older} = ${newer-older}`,{
-          range:[L,R],hits:[...cover(roots[r],L,R),...cover(roots[l-1],L,R)],result:newer-older,
-        });
+        const oldRoot = roots[l-1], newRoot = roots[r];
+        const range = [L,R], hits = [];
+        const report = (event,formula,n1,n2,extra) => emit(event,pair,formula,n1,n2,{range,hits:[...hits],...extra});
+        function walkQuery(n1,n2) {
+          if (n1.version === n2.version && n1.h === n2.h) {
+            report('query-same',`${interval(n1)} · rt1 = rt2 → 0`,n1,n2);
+            return 0;
+          }
+          if (covered(n2,L,R)) {
+            const diff = n2.sum-n1.sum;
+            hits.push(ref(n2),ref(n1));
+            report('query-hit',`${interval(n2)} · v[rt2] − v[rt1] = ${n2.sum} − ${n1.sum} = ${diff}`,n1,n2);
+            return diff;
+          }
+          report('query-visit',`${interval(n2)} · rt1=${n1.sum}, rt2=${n2.sum}`,n1,n2);
+          const mid = n2.left.r;
+          return (L <= mid ? walkQuery(n1.left,n2.left) : 0)+(R > mid ? walkQuery(n1.right,n2.right) : 0);
+        }
+        const result = walkQuery(oldRoot,newRoot);
+        const newer = difference(newRoot,L,R), older = difference(oldRoot,L,R);
+        report('query',`rt[${r}] − rt[${l-1}] = ${newer} − ${older} = ${result}`,oldRoot,newRoot,{result});
       }
     }
   }

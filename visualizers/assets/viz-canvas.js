@@ -38,7 +38,7 @@
     if (label && scale > .55) glyph(ctx,x,y-r-7,label,Math.max(6,Math.min(11,r*.69)),colors.muted);
     if (note && scale > .65) glyph(ctx,x+r+2,y+r*.75,note,Math.max(6,Math.min(10,r*.65)),noteTone,'left');
   }
-  const bounds = ['x','y','r','x1','y1','x2','y2','w','h','size','width','energy'];
+  const bounds = ['x','y','z','r','x1','y1','x2','y2','w','h','size','width','energy'];
   function track(before,after) {
     const previous = before?.byId;
     const next = after.byId;

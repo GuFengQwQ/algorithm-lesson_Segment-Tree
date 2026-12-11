@@ -257,8 +257,10 @@ async def sample_frames(page):
 async def atomic(page):
     stats = await page.evaluate("""() => {
       const id = '06-persistent-3d';
-      const {input,ops} = VizModel.modules[id].presets[0];
+      const [first,wide] = VizModel.modules[id].presets;
+      const {input,ops} = first;
       const steps = VizModel.trace(id,input,ops);
+      const key = node => node && node.v+':'+node.h;
       const map = step => {
         const ns = new Map(), es = new Set();
         const visit = node => {
@@ -271,14 +273,32 @@ async def atomic(page):
         };
         step.roots.forEach(visit); return [ns,es];
       };
-      return {base:map(steps[0])[0].size,count:steps.length,result:steps.at(-1).result,
+      const adds = steps.filter(s => s.op.startsWith('ADD '));
+      const addTargets = adds.map(step => {
+        const target = step.newNode ?? step.pulseNode ?? step.newEdge.from;
+        const want = step.roots[step.pair[0]];
+        const old = [...target.h.toString(2).slice(1)].reduce((node,side) => side === '0' ? node.left : node.right,want);
+        return key(step.rt2) === key(target) && key(step.rt1) === old.version+':'+old.h;
+      });
+      const querySteps = steps.filter(s => s.event.startsWith('query'));
+      const shared = VizModel.trace(id,input,ops.replace('Q 2 4 1 2','Q 3 4 3 4'))
+        .filter(s => s.event.startsWith('query'));
+      const wideAdds = VizModel.trace(id,wide.input,wide.ops).filter(s => s.op.startsWith('ADD '));
+      return {base:map(steps[0])[0].size,basePointers:[steps[0].rt1,steps[0].rt2],
+        count:steps.length,result:steps.at(-1).result,addTargets,
         pair:steps.at(-1).pair,hits:steps.at(-1).hits,
-        changes:steps.slice(1,-1).map((s,i) => {
+        changes:adds.map((s,i) => {
           const [a,b] = map(steps[i]), [c,d] = map(s);
           const changed = [...a.keys()].filter(id => a.get(id) !== c.get(id));
           return [s.event,c.size-a.size,d.size-b.size,changed.length,s.newEdge?.shared ?? null,s.pushup?.length ?? 0];
         }),
-        roots:steps.filter(s => s.event === 'pushup' && s.pulseNode.h === 1).map(s => s.roots.at(-1).sum)};
+        roots:adds.filter(s => s.event === 'pushup' && s.pulseNode.h === 1).map(s => s.roots.at(-1).sum),
+        querySteps:querySteps.map(s => [s.event,key(s.rt1),key(s.rt2),s.hits.length]),
+        shared:shared.map(s => [s.event,key(s.rt1),key(s.rt2),s.hits.length]),
+        sharedResult:shared.at(-1)?.result,
+        wideCounts:[...new Set(wideAdds.map(s => s.pair[1]))].map(v => wideAdds.filter(s => s.pair[1]===v).length),
+        widePointers:wideAdds.every(s => s.rt1 && s.rt2 && s.rt1.h===s.rt2.h),
+      };
     }""")
     expected = [
         ["root",1,0,0,None,0], ["reuse",0,1,0,True,0], ["link",1,1,0,False,0],
@@ -286,8 +306,16 @@ async def atomic(page):
         ["pushup",0,0,1,None,2], ["pushup",0,0,1,None,2],
     ]
     assert stats["changes"] == expected * 4 and stats["roots"] == [3,8,10,14], stats
-    assert stats["count"] == 34 and stats["base"] == 7 and stats["result"] == 6
+    assert stats["count"] == 36 and stats["base"] == 7 and stats["basePointers"] == [None,None]
+    assert stats["addTargets"] == [True]*32 and stats["wideCounts"] == [11]*3 and stats["widePointers"]
+    assert stats["result"] == 6
     assert stats["pair"] == [1,4] and len(stats["hits"]) == 2
+    assert stats["querySteps"] == [
+        ["query-visit","1:1","4:1",0], ["query-hit","1:2","4:2",2], ["query","1:1","4:1",2],
+    ], stats
+    assert stats["shared"] == [
+        ["query-visit","2:1","4:1",0], ["query-same","2:3","2:3",0], ["query","2:1","4:1",0],
+    ] and stats["sharedResult"] == 0, stats
     return stats["count"]
 
 

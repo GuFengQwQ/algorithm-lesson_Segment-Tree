@@ -37,6 +37,7 @@
     const scheme = {
       dark,line,fill,number,shared:dark ? C.teal : '#0F766E',
       contrast:dark ? C.crust : '#FFFFFF',
+      pointer:dark ? {rt1:C.sapphire,rt2:C.mauve} : {rt1:'#0E7490',rt2:'#7C3AED'},
       labelBg:dark ? 'rgba(41, 44, 60, 0.90)' : 'rgba(250, 249, 246, 0.88)',
     };
     palettes.set(name,scheme);
@@ -98,11 +99,74 @@
           collect(child);
         }
         const focus = id === parent || id === newNode || hits.has(id) || children.has(id);
-        marks.push({id,type:'sphere',at,v:handle.v,h:handle.h,value:node.sum,focus,pulse:id === parent});
+        marks.push({id,type:'sphere',at,v:handle.v,h:handle.h,value:node.sum,focus,hit:hits.has(id),pulse:id === parent});
       }
       step.roots.forEach(collect);
+      for (const role of ['rt1','rt2']) {
+        if (!step[role]) continue;
+        const nodeId = key(step[role]), version = step[role].v;
+        const r = version > 0 && version === latestVersion ? 11 : 8.5;
+        marks.push({id:`ptr/${role}`,type:'pointer',role,nodeId,r,...coordinates.get(nodeId)});
+      }
       return frame(marks,{levels,latestVersion,domain,pair:step.pair});
     });
+  }
+
+  function overlaps(a,b) {
+    return a.x < b.x+b.w+2 && b.x < a.x+a.w+2 && a.y < b.y+b.h+2 && b.y < a.y+a.h+2;
+  }
+  function coversNode(box,node) {
+    const x = clamp(node.x,box.x,box.x+box.w)-node.x;
+    const y = clamp(node.y,box.y,box.y+box.h)-node.y;
+    return x*x+y*y < (node.r+1)**2;
+  }
+  function pointerPills(ctx,cursors,merged,nodes,right,height,colors,ink) {
+    const h = 17, pad = 6, size = 10.5, margin = 6;
+    ctx.font = `650 ${size}px Consolas, "Microsoft YaHei", monospace`;
+    const badges = (merged ? cursors.slice(0,1) : cursors).map(cursor => {
+      const label = merged ? 'rt1=rt2' : cursor.role;
+      const w = Math.ceil(ctx.measureText(label).width)+2*pad;
+      const gap = merged ? 9 : 8, maxX = Math.max(margin,right-w);
+      const left = cursor.x-cursor.r-gap-w, rightOfNode = cursor.x+cursor.r+gap;
+      const leftFirst = !merged && cursor.role === 'rt1';
+      let preferred = leftFirst ? left : rightOfNode;
+      let alternate = leftFirst ? rightOfNode : left;
+      if (preferred < margin || preferred > maxX) [preferred,alternate] = [alternate,preferred];
+      return {label,w,h,x:clamp(preferred,margin,maxX),otherX:clamp(alternate,margin,maxX),
+        y:cursor.y-h/2,down:leftFirst,tint:colors[merged ? 'rt2' : cursor.role],alpha:cursor.alpha};
+    });
+    if (badges.length === 2 && overlaps(...badges)) {
+      badges[0].y += 10;
+      badges[1].y -= 10;
+    }
+    const placed = [];
+    for (const badge of badges) {
+      const maxY = Math.max(3,height-h-3), maxX = Math.max(margin,right-badge.w);
+      const columns = [...new Set([badge.x,badge.otherX,margin,maxX])];
+      const rows = [badge.y];
+      const direction = badge.down ? 1 : -1;
+      for (let dy=h+3;dy<=height+h;dy+=h+3) rows.push(badge.y+dy*direction,badge.y-dy*direction);
+      let box, fallback;
+      for (const y of rows) {
+        for (const x of columns) {
+          const option = {...badge,x,y:clamp(y,3,maxY)};
+          if (placed.some(previous => overlaps(option,previous))) continue;
+          fallback ??= option;
+          if (nodes.some(node => coversNode(option,node))) continue;
+          box = option;
+          break;
+        }
+        if (box) break;
+      }
+      box ??= fallback;
+      if (!box) continue;
+      placed.push(box);
+      ctx.globalAlpha = box.alpha;
+      ctx.beginPath();
+      ctx.roundRect(box.x,box.y,box.w,h,4);
+      ctx.fillStyle = box.tint; ctx.fill();
+      glyph(ctx,box.x+box.w/2,box.y+h/2+.5,box.label,size,ink,'center',box.w-2*pad,650);
+    }
   }
 
   function attach(canvas,onView) {
@@ -121,7 +185,7 @@
         return moving;
       },
       paint(ctx,marks,step,w,h) {
-        const {dark,line,fill,number,shared,contrast,labelBg} = palette();
+        const {dark,line,fill,number,shared,contrast,pointer,labelBg} = palette();
         const {yaw,pitch,zoom} = camera;
         const cp = Math.cos(pitch), sp = Math.sin(pitch), cy = Math.cos(yaw), sy = Math.sin(yaw);
         const labelWidth = 46, rail = labelWidth+14;
@@ -134,10 +198,10 @@
           const depth = y*sp+zr*cp, perspective = focal/(focal-depth);
           return {x:(w-rail)*.50+xr*perspective*unit,y:h*.51-yr*perspective*unit,perspective,depth};
         }
-        function stroke(a,b,tint,weight,dashed = false,progress = 1) {
+        function stroke(a,b,tint,weight,dash = [],progress = 1) {
           ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(mix(a.x,b.x,progress),mix(a.y,b.y,progress));
           ctx.strokeStyle = tint; ctx.lineWidth = weight;
-          ctx.setLineDash(dashed ? [4,4] : []); ctx.stroke(); ctx.setLineDash([]);
+          ctx.setLineDash(dash); ctx.stroke(); ctx.setLineDash([]);
         }
         const selected = pair ?? step.pair;
         const active = v => selected.includes(v);
@@ -171,7 +235,7 @@
           const opacity = reused ? (latest(v) || focus ? 'B8' : '72') : latest(v) ? 'FF' : '74';
           const weight = reused ? (focus ? 1.65 : 1.35) : latest(v) ? 2.6 : 1.35;
           ctx.globalAlpha = alpha;
-          stroke(a,b,tint+opacity,weight,reused,progress);
+          stroke(a,b,tint+opacity,weight,reused ? [4,4] : [],progress);
           if (flow > 0 && flow < 1) {
             ctx.beginPath(); ctx.arc(mix(b.x,a.x,flow),mix(b.y,a.y,flow),2.5,0,arc);
             ctx.fillStyle = tint; ctx.fill();
@@ -179,22 +243,48 @@
         }
 
         const radiusScale = Math.min(clamp(unit/54,.78,1.50),(4.56/Math.max(1,step.domain))*unit*.42/11);
-        const nodes = marks.filter(mark => mark.type === 'sphere')
-          .map(node => ({...node,...project(node.at)})).sort((a,b) => a.depth-b.depth);
-        for (const {v,h:heap,x,y,perspective,value,focus,alpha=1,scale=1} of nodes) {
+        const radius = (raw,at,scale=1) => raw*at.perspective*radiusScale*Math.max(.15,scale);
+        const nodes = marks.filter(mark => mark.type === 'sphere').map(node => {
+          const at = project(node.at);
+          return {...node,...at,r:radius(latest(node.v) ? 11 : 8.5,at,node.scale)};
+        }).sort((a,b) => a.depth-b.depth);
+        const cursors = marks.filter(mark => mark.type === 'pointer').map(mark => {
+          const at = project(mark), node = nodes.find(n => n.id === mark.nodeId);
+          return {...mark,...at,r:radius(mark.r,at,node?.scale),alpha:mark.alpha ?? 1};
+        }).sort((a,b) => a.role.localeCompare(b.role));
+        const targets = new Set(cursors.map(cursor => cursor.nodeId));
+        const [rt1,rt2] = cursors;
+        // A shared pointer merges once both animated positions reach the same node.
+        const merged = rt1 && rt2 && rt1.nodeId === rt2.nodeId && Math.hypot(rt1.x-rt2.x,rt1.y-rt2.y) < .25;
+        if (rt1 && rt2 && rt1.nodeId !== rt2.nodeId) {
+          ctx.globalAlpha = .5*Math.min(rt1.alpha,rt2.alpha);
+          stroke(rt1,rt2,pointer.rt1,1.3,[2,4]);
+        }
+        for (const {id,v,h:heap,x,y,r,value,focus,hit,alpha=1} of nodes) {
           const index = colorIndex(v), tint = line[index], solid = latest(v);
-          const r = (solid ? 11 : 8.5)*perspective*radiusScale*Math.max(.15,scale);
           ctx.globalAlpha = alpha;
           ctx.beginPath(); ctx.arc(x,y,r,0,arc);
           ctx.fillStyle = solid ? tint : fill[index]; ctx.fill();
           ctx.strokeStyle = tint; ctx.lineWidth = active(v) && heap === 1 ? 2 : 1.1; ctx.stroke();
-          if (focus) {
+          if (focus && !targets.has(id)) {
             ctx.beginPath(); ctx.arc(x,y,r+3.4,0,arc);
-            ctx.strokeStyle = tint+'90'; ctx.lineWidth = 1.35; ctx.stroke();
+            ctx.strokeStyle = tint+(hit ? 'c0' : '90'); ctx.lineWidth = 1.35; ctx.stroke();
           }
           glyph(ctx,x,y+.5,short(value),clamp(r*.86,6.5,solid ? 14.5 : 12),
             solid ? contrast : number[index],'center',r*1.7,650);
         }
+        for (const cursor of cursors) {
+          const {role,x,y,r,alpha} = cursor;
+          const tint = pointer[role];
+          const offset = merged ? (role === 'rt1' ? 3.6 : 6.6) : 4.4;
+          ctx.globalAlpha = alpha;
+          ctx.beginPath(); ctx.arc(x,y,r+offset,0,arc);
+          if (!merged) {
+            ctx.strokeStyle = tint+'26'; ctx.lineWidth = 5.4; ctx.stroke();
+          }
+          ctx.strokeStyle = tint; ctx.lineWidth = merged ? 2 : 2.3; ctx.stroke();
+        }
+        pointerPills(ctx,cursors,merged,nodes,labelLeft-6,h,pointer,contrast);
         ctx.restore();
 
         const labels = planes.map(plane => ({v:plane.v,y:plane.center.y,alpha:(plane.alpha ?? 1)*(plane.progress ?? 1)}))
