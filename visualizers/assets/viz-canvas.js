@@ -111,7 +111,7 @@
     glyph(ctx,x,top-9,label,10.5,colors.muted,'center',labelWidth);
     if (heap) {
       const leaf = !dividers.length;
-      glyph(ctx,leaf ? x : left+w-7,leaf ? bottom+10 : top+8,`p=${heap}`,9.5,colors.muted,leaf ? 'center' : 'right',w-10);
+      glyph(ctx,leaf ? x : left+w-7,leaf ? bottom+10 : top+8,`id=${heap}`,9.5,colors.muted,leaf ? 'center' : 'right',w-10);
     }
     if (tag) {
       const note = `t=${short(tag)}`;

@@ -144,13 +144,13 @@
       const emit = (title, detail, tone, extra) => out.add(title, detail, {nodes:nodes(root),values,marks:{[h]:tone},focus:h,...extra});
       if (l === r) {
         node.sum = values[l-1];
-        emit('叶子赋值', `a[${l}] = ${node.sum}，写入节点 p = ${h}。`, 'green');
+        emit('叶子赋值', `a[${l}] = ${node.sum}，写入节点 id = ${h}。`, 'green');
         return;
       }
       const mid = midpoint(l,r);
       node.left = {l,r:mid,h:h*2,depth:depth+1,sum:null};
       node.right = {l:mid+1,r,h:h*2+1,depth:depth+1,sum:null};
-      emit('二分区间', `p = ${h}，mid = ${mid}。左儿子 p << 1 = ${h*2}，右儿子 p << 1 | 1 = ${h*2+1}。`, 'blue', {split:[h*2,h*2+1]});
+      emit('二分区间', `id = ${h}，mid = ${mid}。左儿子 id << 1 = ${h*2}，右儿子 id << 1 | 1 = ${h*2+1}。`, 'blue', {split:[h*2,h*2+1]});
       visit(node.left);
       visit(node.right);
       node.sum = node.left.sum + node.right.sum;

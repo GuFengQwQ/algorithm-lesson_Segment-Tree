@@ -124,9 +124,9 @@
         const pos = at.get(node.h), focused = node.h === focus;
         const fill = tones[active[node.h]] ?? (focused ? C.blue : node.tag ? C.amber : C.quiet);
         const value = kind === 'outer' ? node.h : kind === 'tag' ? (step.mode === 'basic' || name === 'tag' ? node.tag : node.val) : node.sum;
-        const range = sparse && step.domain > 64 ? `#${node.id}` : `[${node.l},${node.r}]`;
+        const range = sparse && step.domain > 64 ? `id=${node.id}` : `[${node.l},${node.r}]`;
         const note = node.tag && kind !== 'outer' && name !== 'tag' && step.mode !== 'basic'
-          ? `t=${short(node.tag)}` : id === '01-build' ? `p=${node.h}` : '';
+          ? `t=${short(node.tag)}` : id === '01-build' ? `id=${node.h}` : '';
         put('sphere',`${name}/n${node.h}`,{...pos,r:radius,stroke:fill,value:short(value),label:!sparse || radius >= 10 ? range : '',
           note,focus:focused,accent:fill !== C.quiet && fill !== C.edge,
           pulse:focused && (up || active[node.h] === 'green'),hit:kind === 'outer' ? node.h : null});
@@ -161,7 +161,7 @@
       const max = Math.max(1,...step.grid.flat().map(Math.abs));
       text('matrix',65,77,'A[x,y]',17,C.ink,'left');
       text('outer',327,77,'X',20,C.sapphire,'left');
-      text('inner',655,77,`Y  ·  p = ${current}`,17,C.ink,'left');
+      text('inner',655,77,`Y  ·  id = ${current}`,17,C.ink,'left');
       line('split/a',297,65,297,438,C.surface);
       line('split/b',626,65,626,438,C.surface);
       for (let i=0;i<=step.domain;i++) {

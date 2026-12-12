@@ -102,7 +102,7 @@
       const bounds = `[${node.l},${node.r}]`;
       if (step.mode === 'basic') return `t${bounds} = ${node.tag}`;
       if (step.mode === 'full') return `v${bounds} = ${node.val}  ·  t${bounds} = ${node.tag}`;
-      if (outer) return `X = ${bounds}  ·  p = ${focus}`;
+      if (outer) return `X = ${bounds}  ·  id = ${focus}`;
       if (node.id) return `[${node.l},${node.r}]  ·  v[${node.id}] = ${node.sum}`;
       return node.sum == null ? bounds : `v${bounds} = ${node.sum}`;
     }
@@ -269,7 +269,7 @@
     player.load(getFrames(),index,true);
   }
   if (outer) {
-    $('outer-node').insertAdjacentHTML('beforeend',Array.from({length:7},(_,i) => `<option value="${i+1}">p=${i+1}</option>`).join(''));
+    $('outer-node').insertAdjacentHTML('beforeend',Array.from({length:7},(_,i) => `<option value="${i+1}">id=${i+1}</option>`).join(''));
     $('outer-node').addEventListener('change',event => selectNode(event.target.value === 'auto' ? null : Number(event.target.value)));
     canvas.addEventListener('click',event => { const hit = player.point(event); if (hit) selectNode(hit); });
     canvas.addEventListener('pointermove',event => { canvas.style.cursor = player.point(event) ? 'pointer' : ''; });
