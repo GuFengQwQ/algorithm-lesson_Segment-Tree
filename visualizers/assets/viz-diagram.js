@@ -125,10 +125,10 @@
         const fill = tones[active[node.h]] ?? (focused ? C.blue : node.tag ? C.amber : C.quiet);
         const value = kind === 'outer' ? node.h : kind === 'tag' ? (step.mode === 'basic' || name === 'tag' ? node.tag : node.val) : node.sum;
         const range = sparse && step.domain > 64 ? `id=${node.id}` : `[${node.l},${node.r}]`;
-        const note = node.tag && kind !== 'outer' && name !== 'tag' && step.mode !== 'basic'
-          ? `t=${short(node.tag)}` : id === '01-build' ? `id=${node.h}` : '';
+        const lazyNote = node.tag && kind !== 'outer' && name !== 'tag' && step.mode !== 'basic';
+        const note = lazyNote ? `lazy=${short(node.tag)}` : id === '01-build' ? `id=${node.h}` : '';
         put('sphere',`${name}/n${node.h}`,{...pos,r:radius,stroke:fill,value:short(value),label:!sparse || radius >= 10 ? range : '',
-          note,focus:focused,accent:fill !== C.quiet && fill !== C.edge,
+          note,noteWidth:lazyNote ? w/step.domain-8 : null,focus:focused,accent:fill !== C.quiet && fill !== C.edge,
           pulse:focused && (up || active[node.h] === 'green'),hit:kind === 'outer' ? node.h : null});
       }
     }

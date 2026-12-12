@@ -24,7 +24,7 @@
     ctx.beginPath(); ctx.arc(x,y,r,0,arc);
     ctx.strokeStyle = tint; ctx.lineWidth = width; ctx.stroke();
   }
-  function flatNode(ctx,{x,y,r,stroke,value,label,note,noteTone = colors.amber,focus,accent,scale = 1}) {
+  function flatNode(ctx,{x,y,r,stroke,value,label,note,noteWidth,noteTone = colors.amber,focus,accent,scale = 1}) {
     const C = VizThemes.colors;
     const active = focus || accent;
     const outline = active ? pigment(stroke) : tone(C.muted,C.ink,VizThemes.dark ? .65 : .35);
@@ -36,7 +36,11 @@
     if (focus) ring(ctx,x,y,r+3.5,outline,1.2);
     glyph(ctx,x,y,short(value),Math.max(5,Math.min(17,r*.86)),C.ink,'center',Math.max(3,r*1.7),600);
     if (label && scale > .55) glyph(ctx,x,y-r-7,label,Math.max(6,Math.min(11,r*.69)),colors.muted);
-    if (note && scale > .65) glyph(ctx,x+r+2,y+r*.75,note,Math.max(6,Math.min(10,r*.65)),noteTone,'left');
+    if (note && scale > .65) {
+      const size = clamp(r*.65,6,10);
+      if (noteWidth) glyph(ctx,x,y+r+(focus ? 9 : 6.5),note,size,noteTone,'center',noteWidth);
+      else glyph(ctx,x+r+2,y+r*.75,note,size,noteTone,'left');
+    }
   }
   const barHeight = mark => mark.h*Math.max(.15,mark.scale ?? 1);
   function intervalBar(ctx,mark) {
@@ -114,11 +118,12 @@
       glyph(ctx,leaf ? x : left+w-7,leaf ? bottom+10 : top+8,`id=${heap}`,9.5,colors.muted,leaf ? 'center' : 'right',w-10);
     }
     if (tag) {
-      const note = `t=${short(tag)}`;
+      const note = `lazy=${short(tag)}`;
       ctx.font = `600 10px ${mono}`;
-      const badgeW = ctx.measureText(note).width+12;
-      const right = left+w-6, badgeX = right-badgeW;
-      const badgeY = badgeX >= x+valueWidth/2+5 ? y-8 : bottom+6;
+      const badgeW = Math.min(w-8,ctx.measureText(note).width+12);
+      const right = left+w-6, inside = right-badgeW >= x+valueWidth/2+5;
+      const badgeX = inside ? right-badgeW : x-badgeW/2;
+      const badgeY = inside ? y-8 : bottom+6;
       ctx.beginPath(); ctx.roundRect(badgeX,badgeY,badgeW,16,4);
       ctx.fillStyle = tone(C.base,C.amber,.11); ctx.fill();
       ctx.strokeStyle = tone(C.base,C.amber,.68); ctx.lineWidth = .85; ctx.stroke();

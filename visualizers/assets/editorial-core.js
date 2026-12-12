@@ -24,8 +24,9 @@
     `<button id="view-${key}" type="button" aria-pressed="${key === '3d'}">${label}</button>`).join('')}</div>` : '';
   const presetOptions = details.presets.map(({name},i) => `<option value="${i}">${name}</option>`).join('');
   const operations = details.format ? `<label for="operations">操作</label>
-    <textarea id="operations" rows="4" maxlength="3500" spellcheck="false" aria-describedby="syntax"></textarea>
-    <small id="syntax">${details.format}</small><div id="quick" class="quick" aria-label="追加操作"></div>` : '';
+    <textarea id="operations" rows="6" maxlength="3500" spellcheck="false" aria-describedby="syntax"></textarea>
+    <div class="operation-tools"><small id="syntax">${details.format}</small>
+      <div id="quick" class="quick" aria-label="追加操作"></div></div>` : '';
   const canvasId = persistent ? 'persistent' : 'diagram';
 
   $('app').innerHTML = `
@@ -36,7 +37,6 @@
       <div class="title"><a class="back" href="./index.html" aria-label="返回总览">←</a><h1>${details.title}</h1></div>
       <div class="actions">
         <select id="preset" aria-label="教学预设">${presetOptions}<option value="custom" hidden>自定义</option></select>
-        <button id="input-toggle" type="button" aria-expanded="false" aria-controls="custom">输入</button>
         ${viewControls}
         <div id="theme-control"></div>
         <button id="copy-embed" type="button">嵌入</button>
@@ -62,15 +62,18 @@
       <output id="step-count" for="progress"></output>
       <select id="speed" aria-label="播放倍速"><option value="0.5">0.5x</option><option value="1" selected>1x</option><option value="1.5">1.5x</option><option value="2">2x</option></select>
     </footer>
-    ${embed ? '' : `<section id="custom" class="drawer" aria-label="自定义输入" hidden>
+    ${embed ? '' : `<aside id="custom" class="console" aria-label="输入与输出控制台">
       <form id="input-form">
         <label for="initial">${details.inputLabel}</label>
         <input id="initial" maxlength="250" spellcheck="false" autocomplete="off">
         ${operations}
-        <output id="status" role="alert"></output>
-        <div class="drawer-actions"><button id="input-close" type="button">关闭</button><button id="apply" type="submit">运行 ↵</button></div>
+        <div class="form-actions"><output id="status" role="alert"></output><button id="apply" type="submit">运行 ↵</button></div>
       </form>
-    </section><div class="copy-panel" id="copy-panel" hidden>
+      <section class="console-io" aria-labelledby="output-title">
+        <h2 id="output-title">输出</h2>
+        <div id="console-output" class="output-list" aria-live="polite"><span id="output-empty">—</span></div>
+      </section>
+    </aside><div class="copy-panel" id="copy-panel" hidden>
       <output id="embed-copy-status" aria-live="polite"></output>
       <textarea id="embed-code" rows="4" readonly hidden aria-label="嵌入代码"></textarea>
     </div>`}`;
@@ -80,10 +83,12 @@
     for (const [key] of views) $(`view-${key}`).setAttribute('aria-pressed',String(key === view));
   }) : VizDiagram.attach(canvas,id);
   VizThemes.mount($('theme-control'));
-  const presetField = $('preset'), initial = $('initial'), ops = $('operations'), drawer = $('custom');
+  const presetField = $('preset'), initial = $('initial'), ops = $('operations'), inputForm = $('input-form');
+  const outputList = $('console-output'), outputEmpty = $('output-empty');
   const progress = $('progress'), speed = $('speed'), play = $('play'), count = $('step-count');
   const pad = value => String(value).padStart(2,'0');
   let steps = [], index = 0, timer, playing = false, activeInput, pair, selected = null, baked = new Map();
+  let outputRows = [];
   const playSpeed = () => Number(speed.value);
   const setStatus = message => { if ($('status')) $('status').textContent = message; };
 
@@ -93,15 +98,15 @@
     const node = nodes?.find(n => n.h === focus);
     if (result !== undefined) return `Σ = ${result ?? '−∞'}`;
     if (step.missing) return `[${step.missing.join(',')}] → 0`;
-    if (title.startsWith('pushdown')) return `t[${focus}] → (t[${2*focus}], t[${2*focus+1}])  ·  t[${focus}] = 0`;
+    if (title.startsWith('pushdown')) return `lazy[${focus}] → (lazy[${2*focus}], lazy[${2*focus+1}])  ·  lazy[${focus}] = 0`;
     if (step.split) return `ls[${focus}] = ${step.split[0]}  ·  rs[${focus}] = ${step.split[1]}`;
     if (terms?.length) return `Σ = ${terms.join(' + ')}`;
     if (step.x !== undefined) return `f(${step.x}) = ${step.best ?? '−∞'}`;
     if (step.segment) return `[${step.segment.join(',')}]`;
     if (node) {
       const bounds = `[${node.l},${node.r}]`;
-      if (step.mode === 'basic') return `t${bounds} = ${node.tag}`;
-      if (step.mode === 'full') return `v${bounds} = ${node.val}  ·  t${bounds} = ${node.tag}`;
+      if (step.mode === 'basic') return `lazy${bounds} = ${node.tag}`;
+      if (step.mode === 'full') return `v${bounds} = ${node.val}  ·  lazy${bounds} = ${node.tag}`;
       if (outer) return `X = ${bounds}  ·  id = ${focus}`;
       if (node.id) return `[${node.l},${node.r}]  ·  v[${node.id}] = ${node.sum}`;
       return node.sum == null ? bounds : `v${bounds} = ${node.sum}`;
@@ -134,6 +139,47 @@
     if (embed) $('embed-full').href = `./${id}.html?${shareParams(false)}`;
     else document.querySelector('.back').href = themed('./index.html');
   }
+  function prepareOutput() {
+    if (!outputList) return;
+    const hasQuery = steps.some(step => step.op.startsWith('Q'));
+    outputRows = [];
+    for (const [at,step] of steps.entries()) {
+      if (step.result === undefined) continue;
+      let command = step.op || (id === '01-build' ? 'build' : 'v[1]');
+      if (!command.startsWith('Q') && step.op) {
+        if (hasQuery || at !== steps.length-1) continue;
+        command = 'v[1]';
+      }
+      const row = document.createElement('button');
+      const label = document.createElement('span'), value = document.createElement('span');
+      row.type = 'button';
+      row.className = 'output-row';
+      row.hidden = true;
+      label.textContent = command;
+      value.textContent = step.result ?? '−∞';
+      row.append(label,value);
+      row.addEventListener('click',() => { stop(); show(at); });
+      outputRows.push({at,row});
+    }
+    outputList.replaceChildren(outputEmpty,...outputRows.map(({row}) => row));
+    outputList.scrollTop = 0;
+  }
+  function updateOutput() {
+    if (!outputList) return;
+    let current;
+    for (const {at,row} of outputRows) {
+      row.hidden = at > index;
+      if (at === index) {
+        row.setAttribute('aria-current','step');
+        current = row;
+      } else row.removeAttribute('aria-current');
+    }
+    outputEmpty.hidden = outputRows.length > 0 && outputRows[0].at <= index;
+    if (current && outputList.scrollHeight > outputList.clientHeight) {
+      const gap = current.getBoundingClientRect().bottom-outputList.getBoundingClientRect().bottom;
+      if (gap > 0) outputList.scrollTop += gap;
+    }
+  }
   function show(next) {
     index = Math.max(0,Math.min(steps.length-1,next));
     const step = steps[index], current = formula(step);
@@ -144,6 +190,7 @@
     count.value = `${pad(index+1)} / ${pad(steps.length)}`;
     $('prev').disabled = index === 0;
     $('next').disabled = index === steps.length-1;
+    updateOutput();
     if (persistent) { pair = [...step.pair]; updatePair(); }
     player.show(index,playSpeed());
     syncLinks();
@@ -168,6 +215,7 @@
     selected = null;
     baked = new Map();
     steps = next;
+    prepareOutput();
     if (outer) $('outer-node').value = 'auto';
     if (persistent) { player.choose('3d'); player.compare(null); }
     const at = Math.max(0,Math.min(steps.length-1,first));
@@ -205,12 +253,6 @@
     if (index === steps.length-1) show(0);
     else schedule();
   }
-  function openDrawer(open,restore = true) {
-    drawer.hidden = !open;
-    $('input-toggle').setAttribute('aria-expanded',String(open));
-    if (open) initial.focus();
-    else if (restore) $('input-toggle').focus();
-  }
   function initialize() {
     const preset = /^[012]$/.test(query.get('preset') ?? '') ? Number(query.get('preset')) : 0;
     const first = /^\d+$/.test(query.get('step') ?? '') ? Number(query.get('step'))-1 : 0;
@@ -232,11 +274,10 @@
       setTrace(next,first);
     } catch (error) {
       setPreset(preset,first);
-      if (drawer) {
+      if (initial) {
         initial.value = input.slice(0,initial.maxLength);
         if (ops) ops.value = commands.slice(0,ops.maxLength);
         setStatus(error.message);
-        openDrawer(true);
       }
     }
   }
@@ -283,12 +324,10 @@
       updatePair();
     });
   }
-  if (drawer) {
-    $('input-toggle').addEventListener('click',() => openDrawer(drawer.hidden));
-    $('input-close').addEventListener('click',() => openDrawer(false));
+  if (inputForm) {
     $('copy-embed').addEventListener('click',copyEmbed);
-    presetField.addEventListener('change',() => { setPreset(Number(presetField.value)); openDrawer(false,false); });
-    $('input-form').addEventListener('submit',event => {
+    presetField.addEventListener('change',() => setPreset(Number(presetField.value)));
+    inputForm.addEventListener('submit',event => {
       event.preventDefault();
       const input = initial.value, commands = ops?.value ?? '';
       try {
@@ -297,10 +336,15 @@
         presetField.value = 'custom';
         setStatus('');
         setTrace(next);
-        openDrawer(false);
       } catch (error) { setStatus(error.message); }
     });
     if (ops) {
+      ops.addEventListener('keydown',event => {
+        if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && !event.isComposing) {
+          event.preventDefault();
+          inputForm.requestSubmit();
+        }
+      });
       for (const form of details.format.split(' / ')) {
         const command = form.split(' ')[0];
         const example = details.presets.flatMap(preset => preset.ops.split('\n')).find(line => line.startsWith(command+' '));
@@ -320,9 +364,6 @@
         $('quick').append(button);
       }
     }
-    document.addEventListener('pointerdown',event => {
-      if (!drawer.hidden && !drawer.contains(event.target) && !$('input-toggle').contains(event.target)) openDrawer(false,false);
-    });
   }
   function stepBy(delta) { stop(); show(index+delta); }
   $('prev').addEventListener('click',() => stepBy(-1));
@@ -337,7 +378,6 @@
   speed.addEventListener('change',schedule);
   progress.addEventListener('input',() => { stop(); show(Number(progress.value)); });
   document.addEventListener('keydown',event => {
-    if (event.key === 'Escape' && drawer && !drawer.hidden) { openDrawer(false); return; }
     if (event.altKey || event.ctrlKey || event.metaKey || event.target.closest('input, textarea, select, button, a')) return;
     if (event.code === 'Space') { event.preventDefault(); toggle(); }
     if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {

@@ -19,102 +19,102 @@
     "file": [
       {
         "page": "01-build",
-        "preset0TraceMs": 0.2,
-        "preset0BakeMs": 0.5,
-        "atomicSteps": null,
-        "animationFrames": 93,
-        "backingResizes": 0,
-        "minInkPixels": 855,
-        "minRelativeInk": 0.633,
-        "minMeanRgb": 238.005
-      },
-      {
-        "page": "02-point-ops",
-        "preset0TraceMs": 0.5,
-        "preset0BakeMs": 1,
-        "atomicSteps": null,
-        "animationFrames": 93,
-        "backingResizes": 0,
-        "minInkPixels": 2679,
-        "minRelativeInk": 0.943,
-        "minMeanRgb": 235.698
-      },
-      {
-        "page": "03-range-query",
         "preset0TraceMs": 0.4,
-        "preset0BakeMs": 1.8,
+        "preset0BakeMs": 0.6,
         "atomicSteps": null,
         "animationFrames": 94,
         "backingResizes": 0,
-        "minInkPixels": 3580,
+        "minInkPixels": 1099,
+        "minRelativeInk": 0.748,
+        "minMeanRgb": 238.023
+      },
+      {
+        "page": "02-point-ops",
+        "preset0TraceMs": 0.6,
+        "preset0BakeMs": 0.8,
+        "atomicSteps": null,
+        "animationFrames": 94,
+        "backingResizes": 0,
+        "minInkPixels": 2457,
+        "minRelativeInk": 0.978,
+        "minMeanRgb": 236.403
+      },
+      {
+        "page": "03-range-query",
+        "preset0TraceMs": 0.5,
+        "preset0BakeMs": 2.1,
+        "atomicSteps": null,
+        "animationFrames": 93,
+        "backingResizes": 0,
+        "minInkPixels": 3120,
         "minRelativeInk": 1.0,
-        "minMeanRgb": 235.288
+        "minMeanRgb": 235.741
       },
       {
         "page": "04-lazy-range",
         "preset0TraceMs": 0.6,
-        "preset0BakeMs": 1.4,
+        "preset0BakeMs": 1.8,
         "atomicSteps": null,
         "animationFrames": 93,
         "backingResizes": 0,
-        "minInkPixels": 4236,
-        "minRelativeInk": 0.999,
-        "minMeanRgb": 234.363
+        "minInkPixels": 3737,
+        "minRelativeInk": 0.923,
+        "minMeanRgb": 234.493
       },
       {
         "page": "05-dynamic-sparse",
         "preset0TraceMs": 0.9,
-        "preset0BakeMs": 1.8,
+        "preset0BakeMs": 1.9,
         "atomicSteps": null,
-        "animationFrames": 94,
+        "animationFrames": 93,
         "backingResizes": 0,
-        "minInkPixels": 914,
-        "minRelativeInk": 0.997,
-        "minMeanRgb": 240.188
+        "minInkPixels": 801,
+        "minRelativeInk": 1.0,
+        "minMeanRgb": 240.434
       },
       {
         "page": "06-persistent-3d",
         "preset0TraceMs": 0.2,
-        "preset0BakeMs": 2.1,
+        "preset0BakeMs": 1.7,
         "atomicSteps": 36,
-        "animationFrames": 92,
+        "animationFrames": 94,
         "backingResizes": 0,
-        "minInkPixels": 1999,
+        "minInkPixels": 2321,
         "minRelativeInk": 1.0,
-        "minMeanRgb": 236.775
+        "minMeanRgb": 235.958
       },
       {
         "page": "07-permanent-tag",
-        "preset0TraceMs": 0.3,
+        "preset0TraceMs": 0.4,
         "preset0BakeMs": 0.6,
         "atomicSteps": null,
-        "animationFrames": 91,
+        "animationFrames": 90,
         "backingResizes": 0,
-        "minInkPixels": 768,
+        "minInkPixels": 703,
         "minRelativeInk": 1.0,
-        "minMeanRgb": 240.089
+        "minMeanRgb": 240.252
       },
       {
         "page": "08-tree-of-trees",
-        "preset0TraceMs": 0.5,
-        "preset0BakeMs": 6.3,
+        "preset0TraceMs": 0.4,
+        "preset0BakeMs": 5.8,
         "atomicSteps": null,
-        "animationFrames": 91,
+        "animationFrames": 92,
         "backingResizes": 0,
-        "minInkPixels": 2647,
+        "minInkPixels": 2181,
         "minRelativeInk": 0.966,
-        "minMeanRgb": 237.805
+        "minMeanRgb": 238.562
       },
       {
         "page": "09-lichao",
-        "preset0TraceMs": 0.5,
-        "preset0BakeMs": 0.4,
+        "preset0TraceMs": 0.6,
+        "preset0BakeMs": 0.5,
         "atomicSteps": null,
-        "animationFrames": 93,
+        "animationFrames": 94,
         "backingResizes": 0,
-        "minInkPixels": 623,
-        "minRelativeInk": 0.723,
-        "minMeanRgb": 209.942
+        "minInkPixels": 666,
+        "minRelativeInk": 0.8,
+        "minMeanRgb": 214.88
       },
       {
         "page": "index",
@@ -124,36 +124,36 @@
     "http": [
       {
         "page": "01-build",
-        "preset0TraceMs": 0.3,
+        "preset0TraceMs": 0.4,
         "preset0BakeMs": 0.5,
         "atomicSteps": null,
-        "animationFrames": 91,
+        "animationFrames": 93,
         "backingResizes": 0,
-        "minInkPixels": 855,
-        "minRelativeInk": 0.633,
-        "minMeanRgb": 238.008
+        "minInkPixels": 1099,
+        "minRelativeInk": 0.748,
+        "minMeanRgb": 238.016
       },
       {
         "page": "02-point-ops",
-        "preset0TraceMs": 0.6,
-        "preset0BakeMs": 1,
+        "preset0TraceMs": 0.5,
+        "preset0BakeMs": 0.9,
         "atomicSteps": null,
         "animationFrames": 92,
         "backingResizes": 0,
-        "minInkPixels": 2679,
-        "minRelativeInk": 0.943,
-        "minMeanRgb": 235.72
+        "minInkPixels": 2457,
+        "minRelativeInk": 0.978,
+        "minMeanRgb": 236.404
       },
       {
         "page": "03-range-query",
-        "preset0TraceMs": 0.6,
-        "preset0BakeMs": 1.8,
+        "preset0TraceMs": 0.4,
+        "preset0BakeMs": 2.2,
         "atomicSteps": null,
-        "animationFrames": 90,
+        "animationFrames": 93,
         "backingResizes": 0,
-        "minInkPixels": 3580,
+        "minInkPixels": 3120,
         "minRelativeInk": 1.0,
-        "minMeanRgb": 235.292
+        "minMeanRgb": 235.758
       },
       {
         "page": "04-lazy-range",
@@ -162,64 +162,64 @@
         "atomicSteps": null,
         "animationFrames": 94,
         "backingResizes": 0,
-        "minInkPixels": 4236,
-        "minRelativeInk": 0.999,
-        "minMeanRgb": 234.361
+        "minInkPixels": 3737,
+        "minRelativeInk": 0.923,
+        "minMeanRgb": 234.493
       },
       {
         "page": "05-dynamic-sparse",
         "preset0TraceMs": 0.8,
-        "preset0BakeMs": 1.8,
+        "preset0BakeMs": 1.7,
         "atomicSteps": null,
-        "animationFrames": 93,
+        "animationFrames": 94,
         "backingResizes": 0,
-        "minInkPixels": 914,
-        "minRelativeInk": 0.997,
-        "minMeanRgb": 240.19
+        "minInkPixels": 801,
+        "minRelativeInk": 1.0,
+        "minMeanRgb": 240.434
       },
       {
         "page": "06-persistent-3d",
         "preset0TraceMs": 0.2,
-        "preset0BakeMs": 1.6,
+        "preset0BakeMs": 1.8,
         "atomicSteps": 36,
         "animationFrames": 93,
         "backingResizes": 0,
-        "minInkPixels": 1999,
+        "minInkPixels": 2321,
         "minRelativeInk": 1.0,
-        "minMeanRgb": 236.776
+        "minMeanRgb": 235.958
       },
       {
         "page": "07-permanent-tag",
-        "preset0TraceMs": 0.4,
-        "preset0BakeMs": 0.5,
+        "preset0TraceMs": 0.3,
+        "preset0BakeMs": 0.6,
         "atomicSteps": null,
-        "animationFrames": 91,
+        "animationFrames": 93,
         "backingResizes": 0,
-        "minInkPixels": 768,
+        "minInkPixels": 703,
         "minRelativeInk": 1.0,
-        "minMeanRgb": 240.089
+        "minMeanRgb": 240.252
       },
       {
         "page": "08-tree-of-trees",
         "preset0TraceMs": 0.5,
         "preset0BakeMs": 6.6,
         "atomicSteps": null,
-        "animationFrames": 92,
+        "animationFrames": 93,
         "backingResizes": 0,
-        "minInkPixels": 2673,
-        "minRelativeInk": 0.975,
-        "minMeanRgb": 237.805
+        "minInkPixels": 2180,
+        "minRelativeInk": 0.965,
+        "minMeanRgb": 238.562
       },
       {
         "page": "09-lichao",
-        "preset0TraceMs": 0.5,
-        "preset0BakeMs": 0.3,
+        "preset0TraceMs": 0.6,
+        "preset0BakeMs": 0.4,
         "atomicSteps": null,
-        "animationFrames": 93,
+        "animationFrames": 94,
         "backingResizes": 0,
-        "minInkPixels": 622,
-        "minRelativeInk": 0.722,
-        "minMeanRgb": 209.942
+        "minInkPixels": 667,
+        "minRelativeInk": 0.802,
+        "minMeanRgb": 214.88
       },
       {
         "page": "index",
@@ -618,7 +618,7 @@
       "09-lichao"
     ]
   },
-  "sampledAnimationFrames": 1663,
+  "sampledAnimationFrames": 1676,
   "sampledThemeSwitchFrames": 324,
   "themeScreenshots": [
     "C:\\Users\\jmx18\\.gemini\\antigravity-cli\\brain\\3d11267c-a1d6-499e-90ce-cdda1550393e\\scratch\\rt1-rt2-shots\\add-link-latte.png",
@@ -1472,6 +1472,127 @@
       "06-persistent-3d.png",
       "07-permanent-tag.png",
       "09-lichao.png"
+    ]
+  },
+  "consoleAndLazy": {
+    "labelChecks": [
+      {
+        "module": "04-lazy-range",
+        "theme": "latte",
+        "cases": 14,
+        "frames": 380,
+        "labels": 678,
+        "negative": 636,
+        "multiDigitNegative": 338,
+        "inside": 621,
+        "below": 57,
+        "example3": 33
+      },
+      {
+        "module": "07-permanent-tag",
+        "theme": "latte",
+        "cases": 4,
+        "frames": 74,
+        "labels": 156,
+        "negative": 66,
+        "multiDigitNegative": 25,
+        "inside": 0,
+        "below": 0,
+        "example3": 8
+      },
+      {
+        "module": "08-tree-of-trees",
+        "theme": "latte",
+        "cases": 4,
+        "frames": 1071,
+        "labels": 777,
+        "negative": 174,
+        "multiDigitNegative": 63,
+        "inside": 0,
+        "below": 0,
+        "example3": 329
+      },
+      {
+        "module": "04-lazy-range",
+        "theme": "frappe",
+        "cases": 14,
+        "frames": 380,
+        "labels": 678,
+        "negative": 636,
+        "multiDigitNegative": 338,
+        "inside": 621,
+        "below": 57,
+        "example3": 33
+      },
+      {
+        "module": "07-permanent-tag",
+        "theme": "frappe",
+        "cases": 4,
+        "frames": 74,
+        "labels": 156,
+        "negative": 66,
+        "multiDigitNegative": 25,
+        "inside": 0,
+        "below": 0,
+        "example3": 8
+      },
+      {
+        "module": "08-tree-of-trees",
+        "theme": "frappe",
+        "cases": 4,
+        "frames": 1071,
+        "labels": 777,
+        "negative": 174,
+        "multiDigitNegative": 63,
+        "inside": 0,
+        "below": 0,
+        "example3": 329
+      }
+    ],
+    "responsiveChecks": 144,
+    "outputChecks": [
+      "Ctrl+Enter",
+      "query output synchronization",
+      "click to jump",
+      "rewind clears future output",
+      "Cmd+Enter",
+      "no-query final root",
+      "Li Chao no-hit output",
+      "build output",
+      "invalid URL input retains a valid trace",
+      "output list scrolls to the newest result"
+    ],
+    "review": [
+      {
+        "file": "C:\\Users\\jmx18\\.gemini\\antigravity-cli\\brain\\3d11267c-a1d6-499e-90ce-cdda1550393e\\scratch\\console-lazy-shots\\03-range-query-latte-final.png",
+        "step": 11,
+        "theme": "latte"
+      },
+      {
+        "file": "C:\\Users\\jmx18\\.gemini\\antigravity-cli\\brain\\3d11267c-a1d6-499e-90ce-cdda1550393e\\scratch\\console-lazy-shots\\04-lazy-range-latte.png",
+        "step": 5,
+        "theme": "latte"
+      },
+      {
+        "file": "C:\\Users\\jmx18\\.gemini\\antigravity-cli\\brain\\3d11267c-a1d6-499e-90ce-cdda1550393e\\scratch\\console-lazy-shots\\04-lazy-range-frappe.png",
+        "step": 5,
+        "theme": "frappe"
+      },
+      {
+        "file": "C:\\Users\\jmx18\\.gemini\\antigravity-cli\\brain\\3d11267c-a1d6-499e-90ce-cdda1550393e\\scratch\\console-lazy-shots\\06-persistent-3d-latte-query.png",
+        "step": 36,
+        "theme": "latte"
+      },
+      {
+        "file": "C:\\Users\\jmx18\\.gemini\\antigravity-cli\\brain\\3d11267c-a1d6-499e-90ce-cdda1550393e\\scratch\\console-lazy-shots\\08-tree-of-trees-latte.png",
+        "step": 2,
+        "theme": "latte"
+      },
+      {
+        "file": "C:\\Users\\jmx18\\.gemini\\antigravity-cli\\brain\\3d11267c-a1d6-499e-90ce-cdda1550393e\\scratch\\console-lazy-shots\\04-lazy-range-mobile.png",
+        "step": 17,
+        "theme": "latte"
+      }
     ]
   }
 }

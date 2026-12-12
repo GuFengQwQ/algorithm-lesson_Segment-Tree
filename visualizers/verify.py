@@ -168,14 +168,21 @@ async def settle(page):
 
 async def layout(page, embed=False, index=False):
     result = await page.evaluate("""({embed,index}) => {
-      const outside = rect => rect.width < 1 || rect.height < 1 || rect.left < -1 ||
+      const outside = rect => !rect || rect.width < 1 || rect.height < 1 || rect.left < -1 ||
         rect.right > innerWidth + 1 || rect.top < -1 || (!index && rect.bottom > innerHeight + 1);
       const selectors = index ? ['.gallery-header','.gallery'] :
         ['.stage','canvas','.formula','.transport',embed ? '.embed-bar' : '.top'];
+      const console = document.querySelector('#custom');
+      const dock = console?.getBoundingClientRect();
+      const shown = console && getComputedStyle(console).visibility === 'visible' && !outside(dock);
+      const docked = embed || index ? !console : shown && (innerWidth > 760
+        ? document.querySelector('.stage').getBoundingClientRect().right <= dock.left + 1
+        : document.querySelector('.transport').getBoundingClientRect().bottom <= dock.top + 1);
       return {
         overflow:document.documentElement.scrollWidth > innerWidth ||
           (!index && document.documentElement.scrollHeight > innerHeight),
-        outside:selectors.filter(s => outside(document.querySelector(s).getBoundingClientRect())),
+        outside:selectors.filter(s => outside(document.querySelector(s)?.getBoundingClientRect())),
+        docked,
         media:document.querySelectorAll('video,svg:not(#theme-toggle svg)').length,
         toggle:document.querySelectorAll('#theme-toggle svg').length,
         canvas:document.querySelectorAll('canvas').length,
@@ -184,7 +191,7 @@ async def layout(page, embed=False, index=False):
         base:getComputedStyle(document.body).backgroundColor,
       };
     }""", {"embed": embed, "index": index})
-    assert not result["overflow"] and not result["outside"], result
+    assert not result["overflow"] and not result["outside"] and result["docked"], result
     assert result["toggle"] == 1 and result["media"] == 0 and result["canvas"] == (0 if index else 1) and result["backing"], result
     return result["base"]
 
@@ -375,7 +382,8 @@ async def verify_module(page,base,module,errors,screenshot):
     picture, input_value, commands, expected = CASES[module]
     await page.goto(f"{url}?preset=0&step={picture}")
     assert await layout(page) == "rgb(239, 241, 245)"
-    assert await page.locator("#custom").is_hidden()
+    assert await page.locator("#custom").is_visible()
+    assert await page.locator("#input-toggle, #input-close").count() == 0
     assert await page.title() == await page.locator(".top h1").inner_text() == CHAPTER_TITLES[module]
     assert (await read_step(page))[0] == picture
     if screenshot:
@@ -418,25 +426,37 @@ async def verify_module(page,base,module,errors,screenshot):
         await camera(page)
     await page.locator("#reset").click()
     assert (await read_step(page))[0] == 1
-    await page.locator("#input-toggle").click()
-    await expect(page.locator("#input-toggle")).to_have_attribute("aria-expanded","true")
     await page.locator("#initial").fill("invalid")
     await page.locator("#apply").click()
-    assert await page.locator("#status").inner_text()
+    assert await page.locator("#status").is_visible() and await page.locator("#status").inner_text()
+    assert await page.locator("#custom").is_visible() and (await read_step(page))[0] == 1
     await page.locator("#initial").fill(input_value)
     if commands:
+        before = await page.locator("#operations").input_value()
         await page.locator("#quick button").first.click()
-        assert await page.locator("#operations").input_value()
+        assert (await page.locator("#operations").input_value()).startswith(before.rstrip()+"\n")
         await page.locator("#operations").fill(commands)
     await page.locator("#apply").click()
-    assert await page.locator("#custom").is_hidden()
+    assert await page.locator("#custom").is_visible() and await page.locator("#status").is_hidden()
     assert await preset.input_value() == "custom"
+    assert (await read_step(page))[0] == 1
+    await expect(page.locator("#output-empty")).to_be_visible()
+    assert await page.locator("#console-output .output-row:not([hidden])").count() == 0
     assert await page.evaluate("""({input,ops,module}) => VizModel.trace(module,input,ops).at(-1).result""",
                                {"input": input_value,"ops": commands,"module": module}) == expected
     total = (await read_step(page))[1]
     await seek(page,total)
     formula = await page.locator("#step-formula").inner_text()
     assert re.search(rf"=\s*{expected}$",formula), formula
+    output = page.locator("#console-output .output-row:not([hidden])")
+    await expect(output.last.locator("span").last).to_have_text(str(expected))
+    await expect(output.last).to_have_attribute("aria-current","step")
+    if await output.count() > 1:
+        await output.first.click()
+        assert (await read_step(page))[0] < total
+        await expect(output.first).to_have_attribute("aria-current","step")
+        assert await output.count() == 1
+        await seek(page,total)
     await page.locator("#copy-embed").click()
     await expect(page.locator("#embed-copy-status")).to_have_text(re.compile("已复制|Ctrl\\+C"))
     code = await page.locator("#embed-code").input_value()
@@ -695,7 +715,7 @@ async def verify(args):
             await context.close()
 
             narrow = await browser.new_context(viewport={"width":390,"height":700},device_scale_factor=2)
-            for route in ("index.html","06-persistent-3d.html","08-tree-of-trees.html?embed=1"):
+            for route in ("index.html",*(f"{module}.html" for module in CASES),"08-tree-of-trees.html?embed=1"):
                 mobile = await narrow.new_page()
                 try:
                     await mobile.goto(hosted+route)

@@ -27,7 +27,11 @@ body[data-module] #app {
   height: 100vh;
   height: 100dvh;
 }
+body[data-module]:not([data-embed="true"]) #app {
+  grid-template-columns: minmax(0,1fr) clamp(248px,22vw,300px);
+}
 .top {
+  grid-column: 1 / -1;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -48,6 +52,7 @@ body[data-module] #app {
 .views { gap: 11px; }
 .views button[aria-pressed="true"] { color: var(--blue-ink); }
 .stage { position: relative; width: min(89%,1450px); min-width: 0; min-height: 0; margin-inline: auto; }
+body[data-embed="false"] .stage { width: min(96%,1320px); }
 .diagram { display: block; width: 100%; height: 100%; }
 #persistent { touch-action: none; cursor: grab; }
 #persistent:active { cursor: grabbing; }
@@ -100,22 +105,27 @@ body[data-module] #app {
 .comparison select, .outer-picker select { padding: 3px 0; }
 #diff { color: var(--teal-ink); white-space: nowrap; }
 .zoom button { padding: 4px; font-size: 14px; }
-.drawer, .copy-panel {
-  position: absolute;
-  z-index: 3;
-  top: 55px;
-  right: clamp(12px,4vw,60px);
-  width: min(360px,calc(100% - 24px));
+.console {
+  grid-area: 2 / 2 / -1 / 3;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  gap: 14px;
+  padding: 16px 18px;
+  border-left: 1px solid var(--surface);
   background: var(--mantle);
-  border-top: 1px solid var(--blue);
-  box-shadow: 0 12px 30px color-mix(in srgb,var(--ink) 17%,transparent);
-  padding: 19px 22px;
-  max-height: calc(100% - 66px);
-  overflow: auto;
 }
-.drawer form { display: grid; gap: 9px; }
-.drawer label { font-size: 12px; color: var(--muted-ink); }
-.drawer input, .drawer textarea, #embed-code {
+.console form {
+  display: grid;
+  gap: 8px;
+  min-height: 0;
+  overflow-y: auto;
+  flex: 0 1 auto;
+}
+.console label, .console-io h2 { font-size: 12px; color: var(--muted-ink); }
+.console input, .console textarea, #embed-code {
   display: block;
   min-width: 0;
   width: 100%;
@@ -124,19 +134,56 @@ body[data-module] #app {
   border-radius: 0;
   background: transparent;
   color: var(--ink);
-  padding: 7px 0;
+  padding: 6px 0;
   font: 13px/1.5 var(--mono);
 }
-.drawer textarea, #embed-code { resize: vertical; }
-.drawer small, .quick { font: 11px/1.5 var(--mono); color: var(--muted-ink); }
-.quick { display: flex; gap: 10px; flex-wrap: wrap; }
+.console input:focus-visible, .console textarea:focus-visible, .console button:focus-visible { outline-offset: -1px; }
+.console textarea, #embed-code { resize: vertical; }
+.console small, .quick { font: 11px/1.5 var(--mono); color: var(--muted-ink); overflow-wrap: anywhere; }
+.operation-tools { display: grid; gap: 8px; }
+.quick { display: flex; gap: 4px 10px; flex-wrap: wrap; }
 .quick button { padding: 2px 0; }
-.drawer-actions { display: flex; gap: 16px; justify-content: flex-end; padding-top: 4px; }
-.drawer-actions button { padding: 4px 0; }
-#apply { color: var(--green-ink); }
-#status { color: var(--red-ink); font-size: 12px; }
+.form-actions { display: flex; align-items: start; justify-content: flex-end; gap: 9px; }
+#apply { flex: 0 0 auto; padding: 4px 0 4px 6px; color: var(--green-ink); }
+#status { flex: 1; min-width: 0; color: var(--red-ink); font-size: 12px; overflow-wrap: anywhere; padding-block: 4px; }
 #status:empty { display: none; }
-.copy-panel { width: min(380px,calc(100% - 24px)); color: var(--sapphire-ink); }
+.console-io {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 7px;
+  min-height: 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--surface);
+}
+.console-io h2 { margin: 0; font-weight: 500; }
+.output-list { min-height: 0; overflow-y: auto; font: 12px/1.6 var(--mono); }
+#output-empty { color: var(--quiet); }
+.output-row {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  gap: 8px;
+  width: 100%;
+  padding: 4px 3px 4px 7px;
+  border-left: 2px solid transparent;
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+.output-row[aria-current="step"] { color: var(--green-ink); border-left-color: var(--green); }
+.copy-panel {
+  position: absolute;
+  z-index: 3;
+  top: 55px;
+  right: clamp(12px,4vw,60px);
+  width: min(380px,calc(100% - 24px));
+  background: var(--mantle);
+  color: var(--sapphire-ink);
+  border: 1px solid var(--surface);
+  border-top-color: var(--blue);
+  padding: 19px 22px;
+  max-height: calc(100% - 66px);
+  overflow: auto;
+}
 body[data-embed="true"] #app { grid-template-rows: minmax(0,1fr) 32px 46px; }
 .embed-bar {
   position: absolute;
@@ -240,13 +287,41 @@ body[data-embed="true"] .stage { width: 97%; }
 @media (max-width: 790px) {
   .gallery { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
-@media (max-width: 720px) {
-  .stage { width: 97%; }
+@media (max-width: 760px) {
+  body[data-module]:not([data-embed="true"]) #app {
+    grid-template-columns: minmax(0,1fr);
+    grid-template-rows: var(--top-height,44px) minmax(min(210px,32dvh),1fr) 28px 40px minmax(130px,34%);
+  }
   .top { padding-inline: 12px; }
   .actions { gap: 9px; }
+  .console {
+    grid-area: 5 / 1;
+    gap: 8px;
+    padding: 8px 12px;
+    border-left: 0;
+    border-top: 1px solid var(--surface);
+    overflow-y: auto;
+  }
+  .console form {
+    flex: none;
+    overflow: visible;
+    grid-template-columns: max-content minmax(0,1fr);
+    align-items: center;
+    gap: 4px 9px;
+  }
+  .console form > :not(label[for="initial"],#initial) { grid-column: 1 / -1; }
+  .console textarea { height: 56px; }
+  .operation-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 3px 12px;
+  }
+  .console-io { flex: none; gap: 3px; padding-top: 5px; }
+  #apply { padding-block: 2px; }
 }
 @media (max-width: 525px) {
-  body[data-module]:not([data-embed="true"]) #app { grid-template-rows: 74px minmax(0,1fr) 32px 46px; }
+  body[data-module]:not([data-embed="true"]) #app { --top-height: 74px; }
   .top { align-content: center; flex-wrap: wrap; gap: 2px 8px; }
   .title, .actions { height: 32px; }
   .title { width: 100%; }
@@ -255,7 +330,7 @@ body[data-embed="true"] .stage { width: 97%; }
   .views { gap: 7px; }
   .formula { font-size: 11px; }
   .transport { gap: 4px; }
-  .drawer, .copy-panel { top: 82px; max-height: calc(100% - 93px); }
+  .copy-panel { top: 82px; max-height: calc(100% - 93px); }
   .comparison { font-size: 10px; }
   .gallery { grid-template-columns: minmax(0,1fr); gap: 15px; }
   .portal { padding-top: 24px; }
