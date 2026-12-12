@@ -38,6 +38,93 @@
     if (label && scale > .55) glyph(ctx,x,y-r-7,label,Math.max(6,Math.min(11,r*.69)),colors.muted);
     if (note && scale > .65) glyph(ctx,x+r+2,y+r*.75,note,Math.max(6,Math.min(10,r*.65)),noteTone,'left');
   }
+  const barHeight = mark => mark.h*Math.max(.15,mark.scale ?? 1);
+  function intervalBar(ctx,mark) {
+    const {x,y,w,stroke,value,label,labelWidth,dividers,heap,tag,focus,emphasis,tint,slice,scale = 1,energy = 0} = mark;
+    const C = VizThemes.colors, dark = VizThemes.dark;
+    const h = barHeight(mark), left = x-w/2, top = y-h/2, bottom = y+h/2;
+    const outline = tone(tone(C.muted,C.ink,dark ? .65 : .35),pigment(stroke),emphasis);
+    const size = clamp(Math.min(mark.h*.44,w*.38),10,16);
+    const numeral = short(value);
+    const showText = scale >= .55;
+    ctx.font = `600 ${size}px ${mono}`;
+    const valueWidth = Math.min(w-8,ctx.measureText(numeral).width);
+    const box = new Path2D();
+    box.roundRect(left,top,w,h,4);
+    ctx.fillStyle = tone(C.base,outline,tint);
+    ctx.fill(box);
+    ctx.save();
+    ctx.clip(box);
+    if (slice?.alpha > 0) {
+      const {x1,x2,fill,alpha,partial,cutLeft,cutRight} = slice;
+      const accent = pigment(fill);
+      ctx.fillStyle = tone(C.base,accent,mix(.11,dark ? .18 : .22,partial)*alpha);
+      ctx.fillRect(x1,top,x2-x1,h);
+      if (partial) {
+        ctx.save();
+        const opacity = ctx.globalAlpha*alpha;
+        ctx.fillStyle = accent;
+        ctx.globalAlpha = opacity*partial;
+        ctx.fillRect(x1,bottom-2.5,x2-x1,2.5);
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = 1.2;
+        for (const [boundary,strength] of [[x1,cutLeft],[x2,cutRight]]) {
+          if (!strength) continue;
+          ctx.globalAlpha = opacity*strength*.75;
+          ctx.beginPath(); ctx.moveTo(boundary,top);
+          // Keep the cut visible above and below any numeral that crosses it.
+          if (showText && Math.abs(boundary-x) < valueWidth/2+2) {
+            const clearance = Math.min(h/2,size*.6);
+            ctx.lineTo(boundary,y-clearance); ctx.moveTo(boundary,y+clearance);
+          }
+          ctx.lineTo(boundary,bottom); ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
+    if (dividers.length) {
+      ctx.save();
+      ctx.globalAlpha *= .28;
+      ctx.strokeStyle = C.edge; ctx.lineWidth = .8;
+      ctx.beginPath();
+      for (const boundary of dividers) {
+        ctx.moveTo(boundary,top+2); ctx.lineTo(boundary,bottom-2);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.restore();
+    ctx.strokeStyle = outline; ctx.lineWidth = 1.9+.2*emphasis; ctx.stroke(box);
+    if (focus) {
+      ctx.save();
+      ctx.globalAlpha *= 1-.30*energy;
+      ctx.beginPath(); ctx.roundRect(left-3.5,top-3.5,w+7,h+7,6.5);
+      ctx.lineWidth = 1.25; ctx.stroke();
+      ctx.restore();
+    }
+    if (!showText) return;
+    glyph(ctx,x,y,numeral,size,C.ink,'center',w-8,600);
+    ctx.font = `500 10.5px ${mono}`;
+    const captionW = Math.min(labelWidth,ctx.measureText(label).width);
+    ctx.fillStyle = C.base;
+    ctx.fillRect(x-captionW/2-2,top-15,captionW+4,12);
+    glyph(ctx,x,top-9,label,10.5,colors.muted,'center',labelWidth);
+    if (heap) {
+      const leaf = !dividers.length;
+      glyph(ctx,leaf ? x : left+w-7,leaf ? bottom+10 : top+8,`p=${heap}`,9.5,colors.muted,leaf ? 'center' : 'right',w-10);
+    }
+    if (tag) {
+      const note = `t=${short(tag)}`;
+      ctx.font = `600 10px ${mono}`;
+      const badgeW = ctx.measureText(note).width+12;
+      const right = left+w-6, badgeX = right-badgeW;
+      const badgeY = badgeX >= x+valueWidth/2+5 ? y-8 : bottom+6;
+      ctx.beginPath(); ctx.roundRect(badgeX,badgeY,badgeW,16,4);
+      ctx.fillStyle = tone(C.base,C.amber,.11); ctx.fill();
+      ctx.strokeStyle = tone(C.base,C.amber,.68); ctx.lineWidth = .85; ctx.stroke();
+      glyph(ctx,badgeX+badgeW/2,badgeY+8,note,10,colors.amber,'center',badgeW-8,600);
+    }
+  }
   const bounds = ['x','y','z','r','x1','y1','x2','y2','w','h','size','width','energy'];
   function track(before,after) {
     const previous = before?.byId;
@@ -52,7 +139,7 @@
   function frame(marks,meta = {}) {
     const byId = new Map(marks.map(mark => [mark.id,mark]));
     const geometry = marks.map(mark => {
-      const edge = mark.type === 'line' && mark.create && /^(.*)\/e(\d+)$/.exec(mark.id);
+      const edge = mark.type === 'line' && mark.create && !mark.barLink && /^(.*)\/e(\d+)$/.exec(mark.id);
       if (!edge) return mark;
       const [,tree,heap] = edge;
       const child = byId.get(`${tree}/n${heap}`);
@@ -67,11 +154,20 @@
     });
     return {marks:geometry,byId,...meta};
   }
+  function sampleSlice(a,b,t) {
+    if (!a || !b) {
+      const slice = b ?? a;
+      return slice && {...slice,alpha:slice.alpha*(b ? t : 1-t)};
+    }
+    const result = {fill:blend(a.fill,b.fill,t)};
+    for (const key of ['alpha','x1','x2','partial','cutLeft','cutRight']) result[key] = mix(a[key],b[key],t);
+    return result;
+  }
   function sample(tracks,t) {
     return tracks.map(([a,b]) => {
       const pulse = Math.sin(Math.PI*t);
-      if (!a) return {...b,alpha:b.type === 'text' ? t : 1,progress:t,
-        scale:b.type === 'sphere' ? .15+.85*t+.16*pulse*t : 1,energy:b.type === 'sphere' ? pulse : 0};
+      if (!a) return {...b,alpha:b.fade ? (b.alpha ?? 1)*t : b.type === 'text' ? t : 1,progress:t,
+        scale:b.type === 'bar' ? .15+.85*t : b.type === 'sphere' ? .15+.85*t+.16*pulse*t : 1,energy:b.type === 'sphere' ? pulse : 0};
       if (!b) return a.type === 'sphere' && !a.at
         ? {...a,scale:(a.scale ?? 1)*(1-t)}
         : {...a,alpha:(a.alpha ?? 1)*(1-t)};
@@ -83,6 +179,11 @@
       result.progress = mix(a.progress ?? 1,1,t);
       result.scale = mix(a.scale ?? 1,1,t)+(b.pulse && b.type === 'sphere' ? pulse*.13 : 0);
       result.energy = b.pulse ? pulse : (b.focus && !a.focus ? pulse*.7 : 0);
+      if (b.type === 'bar') {
+        result.emphasis = mix(a.emphasis,b.emphasis,t);
+        result.tint = mix(a.tint,b.tint,t);
+        result.slice = sampleSlice(a.slice,b.slice,t);
+      }
       if (b.flow) result.flow = b.flow*t;
       return result;
     });
@@ -166,5 +267,5 @@
       },
     };
   }
-  globalThis.VizCanvas = {colors,mix,clamp,arc,tone,pigment,short,glyph,sphere:flatNode,frame,attach};
+  globalThis.VizCanvas = {colors,mix,clamp,arc,tone,pigment,short,glyph,sphere:flatNode,barHeight,intervalBar,frame,attach};
 })();

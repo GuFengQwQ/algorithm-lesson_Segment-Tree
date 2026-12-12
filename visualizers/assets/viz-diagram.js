@@ -1,8 +1,9 @@
 /* Stable-ID geometry for the planar demonstrations. */
 (() => {
   'use strict';
-  const {colors:C, clamp, short, pigment, glyph, sphere, arc, frame} = VizCanvas;
+  const {colors:C, clamp, short, pigment, glyph, sphere, barHeight, intervalBar, arc, frame} = VizCanvas;
   const width = 960, height = 500;
+  const ordinary = new Set(['01-build','02-point-ops','03-range-query','04-lazy-range']);
 
   function scene(id,step,selected,layout = {}) {
     const marks = [];
@@ -12,6 +13,81 @@
     const rect = (id,x,y,w,h,fill,alpha) => put('rect',id,{x,y,w,h,fill,alpha});
     const dot = (id,x,y,r,fill) => put('dot',id,{x,y,r,fill});
     const tones = {blue:C.blue,green:C.green,amber:C.amber,red:C.red,teal:C.teal,muted:C.edge};
+
+    function intervals() {
+      const query = id === '03-range-query', lazy = id === '04-lazy-range';
+      const x = query ? 46 : 64, w = query ? 556 : 832, y = 104, h = 296;
+      const depth = Math.max(1,Math.ceil(Math.log2(step.domain)));
+      const pitch = h/depth, barH = clamp(pitch*.44,30,42);
+      const unitW = w/step.domain, gap = clamp(unitW*.14,5,10);
+      const grid = k => x+k*unitW;
+      const baselineY = y+h+barH/2+24;
+      const active = step.marks ?? {};
+      const down = step.title.startsWith('pushdown'), up = step.title.includes('pushup');
+      const operation = step.op.split(' ',1)[0];
+      const targetTint = operation === 'RANGE' ? C.amber : operation === 'ADD' ? C.green : C.blue;
+      const [ql,qr] = step.range ?? [];
+      const bars = new Map(step.nodes.map(node => {
+        const {l,r,h:heap,depth:level} = node;
+        const left = grid(l-1)+gap/2, right = grid(r)-gap/2;
+        const focus = heap === step.focus, role = active[heap];
+        const visited = focus || (role && role !== 'muted');
+        const stroke = tones[role] ?? (focus ? C.blue : node.tag ? C.amber : C.quiet);
+        const il = Math.max(l,ql), ir = Math.min(r,qr);
+        const cutLeft = Number(il > l), cutRight = Number(ir < r);
+        const partial = Math.max(cutLeft,cutRight);
+        const slice = visited && il <= ir ? {
+          x1:cutLeft ? grid(il-1) : left, x2:cutRight ? grid(ir) : right,
+          fill:partial ? targetTint : operation === 'RANGE' ? C.amber : C.green,
+          partial,cutLeft,cutRight,alpha:1,
+        } : null;
+        const rectW = right-left;
+        return [heap,{x:(left+right)/2,y:y+level*pitch,w:rectW,h:barH,
+          value:node.sum,label:`[${l},${r}]`,labelWidth:Math.max(rectW,unitW-3),
+          dividers:Array.from({length:r-l},(_,i) => grid(l+i)),
+          heap:id === '01-build' ? heap : null,tag:lazy ? node.tag : 0,focus,stroke,
+          emphasis:Number(Boolean(visited || node.tag)),tint:!step.range && visited ? .11 : 0,slice,
+          pulse:focus && (up || role === 'green'),
+        }];
+      }));
+
+      line('ruler',x,baselineY,grid(step.domain),baselineY,C.surface,.9,{underNodes:true});
+      for (let i=1;i<=step.domain;i++) text(`ruler/${i}`,grid(i-.5),baselineY+13,i,11,C.muted);
+      if (step.range) {
+        const targetY = y-barH/2-34;
+        const tx1 = grid(ql-1)+gap/2, tx2 = grid(qr)-gap/2;
+        for (const [key,k] of [['left',ql-1],['right',qr]]) {
+          line(`target/${key}`,grid(k),targetY,grid(k),baselineY,targetTint,1,
+            {dash:[3,4],alpha:.28,fade:true,underNodes:true});
+        }
+        put('rect','target/bar',{x:tx1,y:targetY-2,w:tx2-tx1,h:4,fill:targetTint,fade:true,underNodes:true});
+        text('target/label',(tx1+tx2)/2,targetY-12,ql === qr ? `[${ql}]` : `[${ql}, ${qr}]`,12,targetTint);
+      }
+      for (const node of step.nodes) {
+        const parentHeap = Math.floor(node.h/2), parent = bars.get(parentHeap), child = bars.get(node.h);
+        if (!parent) continue;
+        const transfer = (down || up) && parentHeap === step.focus;
+        const stale = lazy && step.nodes.some(other => other.depth < node.depth && other.l <= node.l && node.r <= other.r && other.tag);
+        const stroke = transfer ? (down ? C.peach : C.green) : stale ? C.amber : tones[active[node.h]] ?? C.edge;
+        line(`main/e${node.h}`,parent.x,parent.y+barH/2,child.x,child.y-barH/2,stroke,transfer ? 1.8 : 1.5,
+          {dash:stale,flow:transfer ? 1 : 0,reverse:up,create:true,underNodes:true,barLink:[`main/n${parentHeap}`,`main/n${node.h}`]});
+      }
+      for (const [heap,bar] of bars) put('bar',`main/n${heap}`,bar);
+
+      if (query) {
+        line('split',626,64,626,baselineY,C.surface);
+        text('d',676,y-27,'d',13,C.muted);
+        text('visits',849,y-27,'visits',13,C.muted);
+        for (let i=0;i<=depth;i++) {
+          const cy = y+i*pitch, count = step.visits?.[i] ?? 0;
+          text(`depth/${i}`,676,cy,i,14,C.muted);
+          for (let j=0;j<4;j++) dot(`visit/${i}/${j}`,722+j*27,cy,3.5,j<count ? C.blue : C.edge);
+          text(`count/${i}`,849,cy,`${count}/4`,13,C.muted);
+        }
+        if (step.terms?.length) put('text','terms',{x:662,y:baselineY+13,value:`Σ  ${step.terms.map(short).join(' + ')}`,
+          size:14,fill:C.green,align:'left',max:256});
+      }
+    }
 
     function tree(name,nodes,config) {
       const {x,y,w,h,sparse=false,kind='sum',focus=step.focus,active=step.marks ?? {},depth=Math.ceil(Math.log2(step.domain))} = config;
@@ -57,7 +133,9 @@
       }
     }
 
-    if (id === '05-dynamic-sparse') {
+    if (ordinary.has(id)) {
+      intervals();
+    } else if (id === '05-dynamic-sparse') {
       text('domain',70,58,`[1, ${step.domain}]`,16,C.muted,'left');
       text('pool',620,58,`tot = ${step.allocated ?? 0}`,16,C.blue,'left');
       line('split',594,54,594,448,C.surface);
@@ -148,22 +226,9 @@
         if (fn) text(`equation/${name}`,x,58,`${name}(x) = ${short(fn.k)}x ${fn.b < 0 ? '−' : '+'} ${short(Math.abs(fn.b))}`,12,fill,'left');
       }
     } else {
-      const query = id === '03-range-query', permanent = id === '07-permanent-tag';
-      const side = query || permanent;
-      tree('main',step.nodes,{x:side ? 65 : 92,y:104,w:side ? 529 : 776,h:294,kind:permanent ? 'tag' : 'sum'});
-      if (side) line('split',620,74,620,425,C.surface);
-      if (query) {
-        text('d',664,91,'d',13,C.muted,'left');
-        text('visits',849,91,'visits',13,C.muted);
-        for (let i=0;i<=Math.max(...step.nodes.map(node => node.depth));i++) {
-          const y = 136+i*53,count = step.visits?.[i] ?? 0;
-          text(`depth/${i}`,676,y,i,14,C.muted);
-          for (let j=0;j<4;j++) dot(`visit/${i}/${j}`,722+j*27,y,3.5,j<count ? C.blue : C.edge);
-          text(`count/${i}`,849,y,`${count}/4`,13,C.muted);
-        }
-        if (step.terms?.length) text('terms',664,390,`Σ  ${step.terms.join(' + ')}`,14,C.green,'left');
-      }
-      if (permanent) {
+      if (id === '07-permanent-tag') {
+        tree('main',step.nodes,{x:65,y:104,w:529,h:294,kind:'tag'});
+        line('split',620,74,620,425,C.surface);
         const node = step.nodes.find(n => n.h === step.focus);
         const rows = [[node && [node.l,node.r],C.blue,'[L,R]'],[step.range,C.amber,'[ql,qr]'],[step.overlap,C.green,'∩']];
         rows.forEach(([range,tint,label],i) => {
@@ -189,14 +254,22 @@
         const x = (w-width*scale)/2,y = (h-height*scale)/2;
         transform = {x,y,scale}; hits = [];
         ctx.save(); ctx.translate(x,y); ctx.scale(scale,scale);
+        const bars = ordinary.has(id) ? new Map(marks.filter(mark => mark.type === 'bar').map(mark => [mark.id,mark])) : null;
         for (const mark of marks) {
           ctx.globalAlpha = mark.alpha ?? 1;
           const {type,x,y,r,fill} = mark;
           if (type === 'line') {
-            const {x1,y1,x2,y2} = mark, progress = mark.create ? mark.progress ?? 1 : 1;
+            let {x1,y1,x2,y2} = mark;
+            if (mark.barLink) {
+              const [parent,child] = mark.barLink.map(key => bars.get(key));
+              if (parent) { x1 = parent.x; y1 = parent.y+barHeight(parent)/2; }
+              if (child) { x2 = child.x; y2 = child.y-barHeight(child)/2; }
+            }
+            const progress = mark.create ? mark.progress ?? 1 : 1;
             const stroke = pigment(mark.stroke);
             ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x1+(x2-x1)*progress,y1+(y2-y1)*progress);
-            ctx.strokeStyle = stroke; ctx.lineWidth = mark.width; ctx.setLineDash(mark.dash ? [4,5] : []); ctx.stroke(); ctx.setLineDash([]);
+            const dash = Array.isArray(mark.dash) ? mark.dash : mark.dash ? [4,5] : [];
+            ctx.strokeStyle = stroke; ctx.lineWidth = mark.width; ctx.setLineDash(dash); ctx.stroke(); ctx.setLineDash([]);
             if (mark.flow > 0 && mark.flow < 1) {
               const t = mark.reverse ? 1-mark.flow : mark.flow;
               const px = x1+(x2-x1)*t, py = y1+(y2-y1)*t;
@@ -206,7 +279,8 @@
           } else if (type === 'sphere') {
             sphere(ctx,mark);
             if (mark.hit) hits.push(mark);
-          } else if (type === 'text') glyph(ctx,x,y,mark.value,mark.size,fill,mark.align);
+          } else if (type === 'bar') intervalBar(ctx,mark);
+          else if (type === 'text') glyph(ctx,x,y,mark.value,mark.size,fill,mark.align,mark.max);
           else if (type === 'rect') { ctx.fillStyle = pigment(fill); ctx.fillRect(x,y,mark.w,mark.h); }
           else { ctx.beginPath(); ctx.arc(x,y,r,0,arc); ctx.fillStyle = pigment(fill); ctx.fill(); }
         }
