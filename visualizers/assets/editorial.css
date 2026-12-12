@@ -166,14 +166,31 @@ body[data-embed="false"] .stage { width: min(96%,1320px); }
   font: 13px/1.5 var(--mono);
 }
 .console input:focus-visible, .console textarea:focus-visible, .console button:focus-visible { outline-offset: -1px; }
+.console :is(input,textarea)[aria-invalid="true"] { border-bottom-color: var(--red); }
 .console textarea { resize: vertical; }
-.console small, .quick { font: 11px/1.5 var(--mono); color: var(--muted-ink); overflow-wrap: anywhere; }
+.console small { font: 11px/1.5 var(--mono); color: var(--muted-ink); overflow-wrap: anywhere; }
 .operation-tools { display: grid; gap: 8px; }
-.quick { display: flex; gap: 4px 10px; flex-wrap: wrap; }
-.quick button { padding: 2px 0; }
-.form-actions { display: flex; align-items: start; justify-content: flex-end; gap: 9px; }
-#apply { flex: 0 0 auto; padding: 4px 0 4px 6px; color: var(--green-ink); }
-#status { flex: 1; min-width: 0; color: var(--red-ink); font-size: 12px; overflow-wrap: anywhere; padding-block: 4px; }
+.quick { display: flex; gap: 8px; flex-wrap: wrap; }
+.quick button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+  background: var(--base);
+  color: var(--ink);
+  font: 12px/1.3 var(--sans);
+  transition: border-color .15s ease, color .15s ease, background-color .15s ease;
+}
+.quick button:hover {
+  border-color: var(--blue);
+  color: color-mix(in srgb,var(--blue-ink) 85%,var(--ink));
+  background: color-mix(in srgb,var(--blue) 8%,var(--base));
+  text-decoration: none;
+}
+.quick button:active { color: var(--ink); background: color-mix(in srgb,var(--ink) 9%,var(--base)); }
+#status { min-width: 0; color: var(--red-ink); font-size: 12px; overflow-wrap: anywhere; }
 #status:empty { display: none; }
 .console-io {
   display: flex;
@@ -299,7 +316,7 @@ body[data-embed="true"] .stage { width: 97%; }
 }
 .gallery-card:hover .card-arrow { transform: translateX(3px); }
 @media (prefers-reduced-motion: reduce) {
-  .theme-toggle svg > *, .card-arrow, .gallery-card { transition: none; }
+  .theme-toggle svg > *, .card-arrow, .gallery-card, .quick button { transition: none; }
 }
 @media (max-width: 790px) {
   .gallery { grid-template-columns: repeat(2,minmax(0,1fr)); }
@@ -336,7 +353,6 @@ body[data-embed="true"] .stage { width: 97%; }
     gap: 3px 12px;
   }
   .console-io { flex: none; gap: 3px; padding-top: 5px; }
-  #apply { padding-block: 2px; }
 }
 @media (max-width: 525px) {
   body[data-module]:not([data-embed="true"]) #app { --top-height: 74px; }

@@ -171,11 +171,15 @@
   function sample(tracks,t) {
     return tracks.map(([a,b]) => {
       const pulse = Math.sin(Math.PI*t);
-      if (!a) return {...b,alpha:b.fade ? (b.alpha ?? 1)*t : b.type === 'text' ? t : 1,progress:t,
-        scale:b.type === 'bar' ? .15+.85*t : b.type === 'sphere' ? .15+.85*t+.16*pulse*t : 1,energy:b.type === 'sphere' ? pulse : 0};
+      if (!a) {
+        const fade = b.fade || ['text','rect','dot','pointer'].includes(b.type) || (b.type === 'line' && !b.create);
+        return {...b,alpha:(b.alpha ?? 1)*(fade ? t : 1),progress:t,
+          flow:(b.flow ?? 0)*t,flowStroke:b.stroke,
+          scale:b.type === 'bar' ? .15+.85*t : b.type === 'sphere' ? .15+.85*t+.16*pulse*t : 1,energy:b.type === 'sphere' ? pulse : 0};
+      }
       if (!b) return a.type === 'sphere' && !a.at
         ? {...a,scale:(a.scale ?? 1)*(1-t)}
-        : {...a,alpha:(a.alpha ?? 1)*(1-t)};
+        : {...a,alpha:(a.alpha ?? 1)*(1-t),flow:0};
       if (a === b && !b.pulse) return b;
       const result = {...(t < .5 ? a : b),alpha:mix(a.alpha ?? 1,b.alpha ?? 1,t)};
       for (const key of bounds) if (typeof a[key] === 'number' && typeof b[key] === 'number') result[key] = mix(a[key],b[key],t);
@@ -184,12 +188,17 @@
       result.progress = mix(a.progress ?? 1,1,t);
       result.scale = mix(a.scale ?? 1,1,t)+(b.pulse && b.type === 'sphere' ? pulse*.13 : 0);
       result.energy = b.pulse ? pulse : (b.focus && !a.focus ? pulse*.7 : 0);
+      if (typeof b.dash === 'boolean') result.dashGap = mix(a.dashGap ?? (a.dash ? 5 : 0),b.dash ? 5 : 0,t);
       if (b.type === 'bar') {
         result.emphasis = mix(a.emphasis,b.emphasis,t);
         result.tint = mix(a.tint,b.tint,t);
         result.slice = sampleSlice(a.slice,b.slice,t);
       }
-      if (b.flow) result.flow = b.flow*t;
+      if (b.flow) {
+        result.flow = b.flow*t;
+        result.reverse = Boolean(b.reverse);
+        result.flowStroke = b.stroke;
+      } else result.flow = 0;
       return result;
     });
   }

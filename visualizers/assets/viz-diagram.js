@@ -268,13 +268,15 @@
             const progress = mark.create ? mark.progress ?? 1 : 1;
             const stroke = pigment(mark.stroke);
             ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x1+(x2-x1)*progress,y1+(y2-y1)*progress);
-            const dash = Array.isArray(mark.dash) ? mark.dash : mark.dash ? [4,5] : [];
+            const gap = mark.dashGap ?? (mark.dash ? 5 : 0);
+            const dash = Array.isArray(mark.dash) ? mark.dash : gap > 0 ? [4,gap] : [];
             ctx.strokeStyle = stroke; ctx.lineWidth = mark.width; ctx.setLineDash(dash); ctx.stroke(); ctx.setLineDash([]);
             if (mark.flow > 0 && mark.flow < 1) {
               const t = mark.reverse ? 1-mark.flow : mark.flow;
               const px = x1+(x2-x1)*t, py = y1+(y2-y1)*t;
-              ctx.beginPath(); ctx.arc(px,py,7,0,arc); ctx.fillStyle = stroke+'35'; ctx.fill();
-              ctx.beginPath(); ctx.arc(px,py,2.6,0,arc); ctx.fillStyle = stroke; ctx.fill();
+              const flowColor = pigment(mark.flowStroke ?? mark.stroke);
+              ctx.beginPath(); ctx.arc(px,py,7,0,arc); ctx.fillStyle = flowColor+'35'; ctx.fill();
+              ctx.beginPath(); ctx.arc(px,py,2.6,0,arc); ctx.fillStyle = flowColor; ctx.fill();
             }
           } else if (type === 'sphere') {
             sphere(ctx,mark);

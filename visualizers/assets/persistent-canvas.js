@@ -99,7 +99,9 @@
           collect(child);
         }
         const focus = id === parent || id === newNode || hits.has(id) || children.has(id);
-        marks.push({id,type:'sphere',at,v:handle.v,h:handle.h,value:node.sum,focus,hit:hits.has(id),pulse:id === parent});
+        const solid = handle.v > 0 && handle.v === latestVersion;
+        marks.push({id,type:'sphere',at,v:handle.v,h:handle.h,r:solid ? 11 : 8.5,size:solid ? 14.5 : 12,
+          value:node.sum,focus,hit:hits.has(id),pulse:id === parent});
       }
       step.roots.forEach(collect);
       for (const role of ['rt1','rt2']) {
@@ -246,21 +248,23 @@
         const radius = (raw,at,scale=1) => raw*at.perspective*radiusScale*Math.max(.15,scale);
         const nodes = marks.filter(mark => mark.type === 'sphere').map(node => {
           const at = project(node.at);
-          return {...node,...at,r:radius(latest(node.v) ? 11 : 8.5,at,node.scale)};
+          return {...node,...at,r:radius(node.r,at,node.scale)};
         }).sort((a,b) => a.depth-b.depth);
+        const aligned = (a,b) => Math.hypot(a.x-b.x,a.y-b.y) < .25;
         const cursors = marks.filter(mark => mark.type === 'pointer').map(mark => {
           const at = project(mark), node = nodes.find(n => n.id === mark.nodeId);
-          return {...mark,...at,r:radius(mark.r,at,node?.scale),alpha:mark.alpha ?? 1};
+          const onNode = node && aligned(at,node);
+          return {...mark,...at,onNode,r:radius(mark.r,at,onNode ? node.scale : 1),alpha:mark.alpha ?? 1};
         }).sort((a,b) => a.role.localeCompare(b.role));
-        const targets = new Set(cursors.map(cursor => cursor.nodeId));
+        const targets = new Set(cursors.filter(cursor => cursor.onNode).map(cursor => cursor.nodeId));
         const [rt1,rt2] = cursors;
         // A shared pointer merges once both animated positions reach the same node.
-        const merged = rt1 && rt2 && rt1.nodeId === rt2.nodeId && Math.hypot(rt1.x-rt2.x,rt1.y-rt2.y) < .25;
-        if (rt1 && rt2 && rt1.nodeId !== rt2.nodeId) {
+        const merged = rt1 && rt2 && rt1.nodeId === rt2.nodeId && aligned(rt1,rt2);
+        if (rt1 && rt2 && !merged) {
           ctx.globalAlpha = .5*Math.min(rt1.alpha,rt2.alpha);
           stroke(rt1,rt2,pointer.rt1,1.3,[2,4]);
         }
-        for (const {id,v,h:heap,x,y,r,value,focus,hit,alpha=1} of nodes) {
+        for (const {id,v,h:heap,x,y,r,size,value,focus,hit,alpha=1} of nodes) {
           const index = colorIndex(v), tint = line[index], solid = latest(v);
           ctx.globalAlpha = alpha;
           ctx.beginPath(); ctx.arc(x,y,r,0,arc);
@@ -270,7 +274,7 @@
             ctx.beginPath(); ctx.arc(x,y,r+3.4,0,arc);
             ctx.strokeStyle = tint+(hit ? 'c0' : '90'); ctx.lineWidth = 1.35; ctx.stroke();
           }
-          glyph(ctx,x,y+.5,short(value),clamp(r*.86,6.5,solid ? 14.5 : 12),
+          glyph(ctx,x,y+.5,short(value),clamp(r*.86,6.5,size),
             solid ? contrast : number[index],'center',r*1.7,650);
         }
         for (const cursor of cursors) {

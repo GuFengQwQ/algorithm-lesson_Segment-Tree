@@ -24,21 +24,21 @@
     `<button id="view-${key}" type="button" aria-pressed="${key === '3d'}">${label}</button>`).join('')}</div>` : '';
   const presetOptions = details.presets.map(({name},i) => `<option value="${i}">${name}</option>`).join('');
   const operations = details.format ? `<label for="operations">操作</label>
-    <textarea id="operations" rows="6" maxlength="3500" spellcheck="false" aria-describedby="syntax"></textarea>
-    <div class="operation-tools"><small id="syntax">${details.format}</small>
+    <textarea id="operations" rows="6" maxlength="3500" spellcheck="false" aria-describedby="syntax status"></textarea>
+    <div class="operation-tools"><small id="syntax">格式：${details.format}</small>
       <div id="quick" class="quick" aria-label="追加操作"></div></div>` : '';
   const canvasId = persistent ? 'persistent' : 'diagram';
   const legendItems = {
-    '01-build': [['blue','二分下潜'],['green','叶子赋值 / pushup']],
-    '02-point-ops': [['blue','下潜路径 / 查询目标'],['green','修改目标 / 命中与回溯']],
-    '03-range-query': [['blue','查询目标 / 部分相交'],['green','完全覆盖（返回）']],
-    '04-lazy-range': [['blue','查询 / 下潜'],['green','单点修改 / 命中回溯'],['amber','区间修改 / lazy'],['peach','pushdown']],
-    '05-dynamic-sparse': [['blue','开点 / 下潜'],['green','命中 / 更新回溯']],
-    '06-persistent-3d': [['ptr-rt1','rt1（旧版）'],['ptr-rt2','rt2（新版）'],
-      ['muted-ink','新建链','solid'],['ptr-shared','复用旧子树','dashed']],
-    '07-permanent-tag': [['blue','下潜 / 路径累加'],['amber','永久标记'],['green','查询命中 / 交集']],
-    '08-tree-of-trees': [['blue','部分相交'],['green','完全覆盖'],['amber','挂接标记']],
-    '09-lichao': [['blue','原线段 g(x)'],['peach','新线段 f(x)'],['green','当前胜者']],
+    '01-build': [['blue','二分'],['green','赋值 / pushup']],
+    '02-point-ops': [['blue','查询'],['green','修改 / 命中']],
+    '03-range-query': [['blue','查询'],['green','命中返回']],
+    '04-lazy-range': [['blue','查询'],['green','修改 / 命中'],['amber','懒标记'],['peach','pushdown']],
+    '05-dynamic-sparse': [['blue','查询'],['green','修改 / 命中']],
+    '06-persistent-3d': [['ptr-rt1','rt1'],['ptr-rt2','rt2'],
+      ['muted-ink','新链','solid'],['ptr-shared','复用','dashed']],
+    '07-permanent-tag': [['blue','查询'],['amber','懒标记'],['green','命中返回']],
+    '08-tree-of-trees': [['blue','查询'],['green','命中返回'],['amber','懒标记']],
+    '09-lichao': [['blue','线段 g'],['peach','线段 f'],['green','当前胜者']],
   };
   const legend = `<div class="legend" role="group" aria-label="图例">${legendItems[id].map(([color,label,kind='dot']) =>
     `<span class="legend-item"><span class="legend-swatch" data-kind="${kind}" style="--swatch: var(--${color})" aria-hidden="true"></span>${label}</span>`
@@ -81,9 +81,9 @@
     ${embed ? '' : `<aside id="custom" class="console" aria-label="输入与输出控制台">
       <form id="input-form">
         <label for="initial">${details.inputLabel}</label>
-        <input id="initial" maxlength="250" spellcheck="false" autocomplete="off">
+        <input id="initial" maxlength="250" spellcheck="false" autocomplete="off" aria-describedby="status">
         ${operations}
-        <div class="form-actions"><output id="status" role="alert"></output><button id="apply" type="submit">运行 ↵</button></div>
+        <output id="status" role="alert"></output>
       </form>
       <section class="console-io" aria-labelledby="output-title">
         <h2 id="output-title">输出</h2>
@@ -101,9 +101,19 @@
   const progress = $('progress'), speed = $('speed'), play = $('play'), count = $('step-count');
   const pad = value => String(value).padStart(2,'0');
   let steps = [], index = 0, timer, playing = false, activeInput, pair, selected = null, baked = new Map();
-  let outputRows = [];
+  let outputRows = [], acceptedSource;
   const playSpeed = () => Number(speed.value);
   const setStatus = message => { if ($('status')) $('status').textContent = message; };
+
+  function setValidation(error) {
+    initial?.removeAttribute('aria-invalid');
+    ops?.removeAttribute('aria-invalid');
+    if (!error) { setStatus(''); return; }
+    const message = error.message.replace(/^(?:操作|输入)不合法[：:]\s*/,'');
+    const field = ops && /^(?:第 \d+ 行|请输入至少一条操作|一次最多演示)/.test(message) ? ops : initial;
+    field?.setAttribute('aria-invalid','true');
+    setStatus(`${details.format ? '操作' : '输入'}不合法：${message}`);
+  }
 
   function formula(step) {
     if (step.formula) return step.formula;
@@ -221,7 +231,35 @@
     const started = performance.now();
     const result = trace(id,input,commands);
     canvas.dataset.traceMs = (performance.now()-started).toFixed(2);
+    acceptedSource = sourceKey(input,commands);
     return result;
+  }
+  function sourceKey(input,commands) {
+    const spaces = text => text.trim().replace(/\s+/g,' ');
+    return JSON.stringify([spaces(input),commands.split(/\r?\n/).map(spaces).filter(Boolean)]);
+  }
+  function sameTrace(next) {
+    const first = next[0], previous = steps[0];
+    if (next.length !== steps.length || first.domain !== previous.domain || first.mode !== previous.mode) return false;
+    // The initial configuration and the normalized operations determine the trace.
+    const values = step => step.values ?? step.nodes?.map(node => node.sum) ?? [];
+    const a = values(first), b = values(previous);
+    return a.length === b.length && a.every((value,i) => value === b[i]) &&
+      next.every((step,i) => step.op === steps[i].op);
+  }
+  function applyLive() {
+    const input = initial.value, commands = ops?.value ?? '';
+    let next;
+    try {
+      if (sourceKey(input,commands) !== acceptedSource) next = runTrace(input,commands);
+    } catch (error) {
+      setValidation(error);
+      return;
+    }
+    setValidation();
+    activeInput = {input,ops:commands};
+    presetField.value = 'custom';
+    if (next && !sameTrace(next)) setTrace(next);
   }
   function setTrace(next,first = 0) {
     stop();
@@ -240,7 +278,7 @@
     if (presetField) presetField.value = i;
     if (initial) initial.value = input;
     if (ops) ops.value = commands;
-    setStatus('');
+    setValidation();
     activeInput = {preset:i};
     setTrace(runTrace(input,commands),first);
   }
@@ -290,7 +328,7 @@
       if (initial) {
         initial.value = input.slice(0,initial.maxLength);
         if (ops) ops.value = commands.slice(0,ops.maxLength);
-        setStatus(error.message);
+        setValidation(error);
       }
     }
   }
@@ -317,24 +355,19 @@
   }
   if (inputForm) {
     presetField.addEventListener('change',() => setPreset(Number(presetField.value)));
+    initial.addEventListener('input',applyLive);
     inputForm.addEventListener('submit',event => {
       event.preventDefault();
-      const input = initial.value, commands = ops?.value ?? '';
-      try {
-        const next = runTrace(input,commands);
-        activeInput = {input,ops:commands};
-        presetField.value = 'custom';
-        setStatus('');
-        setTrace(next);
-      } catch (error) { setStatus(error.message); }
+      applyLive();
     });
     if (ops) {
-      ops.addEventListener('keydown',event => {
-        if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && !event.isComposing) {
-          event.preventDefault();
-          inputForm.requestSubmit();
-        }
-      });
+      ops.addEventListener('input',applyLive);
+      const quickLabels = {
+        Q: id === '07-permanent-tag' ? '增加区间查询' : '增加查询',
+        ADD: id === '04-lazy-range' ? '增加单点修改' : '增加修改',
+        RANGE: id === '04-lazy-range' ? '增加区间修改' : '增加修改',
+        QPOS: '增加单点查询', RECT: '增加修改', QRECT: '增加查询', INS: '增加线段',
+      };
       for (const form of details.format.split(' / ')) {
         const command = form.split(' ')[0];
         const example = details.presets.flatMap(preset => preset.ops.split('\n')).find(line => line.startsWith(command+' '));
@@ -342,12 +375,13 @@
         const button = document.createElement('button');
         button.type = 'button';
         button.dataset.command = command;
-        button.textContent = `+ ${command}`;
+        button.textContent = quickLabels[command];
         button.addEventListener('click',() => {
           const previous = ops.value.trimEnd();
           const prefix = previous ? previous+'\n' : '';
           if (prefix.length+example.length > ops.maxLength) return;
           ops.value = prefix+example;
+          applyLive();
           ops.focus();
           ops.setSelectionRange(prefix.length+command.length+1,ops.value.length);
         });

@@ -273,6 +273,194 @@ async def sample_frames(page):
     }
 
 
+async def animation_trajectories(page, module):
+    return await page.evaluate("""id => {
+      const samples = [.1,.25,.4,.55,.7,.85];
+      const {requestAnimationFrame:request,cancelAnimationFrame:cancel} = window;
+      const now = performance.now, attach = VizCanvas.attach;
+      let clock = now.call(performance), serial = 0, painted;
+      const pending = new Map();
+      const probe = document.createElement('canvas');
+      probe.style.cssText = 'position:fixed;left:-1000px;top:0;width:960px;height:530px';
+      document.body.append(probe);
+      const assert = (condition,message) => { if (!condition) throw Error(id+': '+message); };
+      const near = (a,b) => Math.abs(a-b) < .0001;
+      const persistent = id === '06-persistent-3d';
+      const stats = {samples,flows:[],interruptions:0,checks:[]};
+      try {
+        window.requestAnimationFrame = callback => { pending.set(++serial,callback); return serial; };
+        window.cancelAnimationFrame = handle => pending.delete(handle);
+        performance.now = () => clock;
+        VizCanvas.attach = (canvas,renderer) => attach(canvas,{...renderer,paint(ctx,marks,step,w,h) {
+          const dots = [], guides = [];
+          const {arc,fill,beginPath,stroke} = ctx;
+          let dot;
+          ctx.beginPath = function() { dot = undefined; beginPath.call(this); };
+          ctx.arc = function(x,y,r,...rest) {
+            if (r === (persistent ? 2.5 : 2.6)) dot = {x,y};
+            arc.call(this,x,y,r,...rest);
+          };
+          ctx.fill = function(...args) {
+            if (dot) dots.push({...dot,color:this.fillStyle});
+            fill.apply(this,args);
+          };
+          ctx.stroke = function(...args) {
+            if (this.getLineDash().join() === '2,4') guides.push(this.globalAlpha);
+            stroke.apply(this,args);
+          };
+          try { renderer.paint(ctx,marks,step,w,h); }
+          finally { Object.assign(ctx,{arc,fill,beginPath,stroke}); }
+          painted = {marks:new Map(marks.map(mark=>[mark.id,mark])),dots,guides};
+        }});
+        const player = persistent ? PersistentCanvas.attach(probe,()=>{}) : VizDiagram.attach(probe,id);
+        const presets = VizModel.modules[id].presets;
+        const trace = (preset,ops=presets[preset].ops) => VizModel.trace(id,presets[preset].input,ops);
+        const bake = steps => player.bake(steps);
+        function begin(frames,from,to) {
+          clock += 500;
+          player.load(frames,from);
+          player.show(to,1);
+          return clock;
+        }
+        function drawAt(start,t) {
+          let low = 0, high = 1;
+          for (let i=0;i<30;i++) {
+            const u = (low+high)/2;
+            if (u*u*(3-2*u) < t) low = u;
+            else high = u;
+          }
+          clock = start+280*(low+high)/2;
+          const callbacks = [...pending.values()];
+          pending.clear();
+          callbacks.forEach(callback=>callback(clock));
+          return painted;
+        }
+        const cases = {
+          '01-build':[[0,'pushup']], '02-point-ops':[[0,'pushup']],
+          '04-lazy-range':[[0,'pushdown'],[2,'pushup']], '05-dynamic-sparse':[[0,'pushup'],[2,'pushup']],
+          '06-persistent-3d':[[0,'pushup'],[1,'pushup']],
+        };
+        for (const [preset,kind] of cases[id] ?? []) {
+          const steps = trace(preset), frames = bake(steps);
+          const to = steps.findIndex(step => step.event === kind || step.title?.includes(kind) ||
+            (id === '05-dynamic-sparse' && step.title === '回溯更新区间和'));
+          const expected = frames[to]?.marks.filter(mark=>mark.flow) ?? [];
+          assert(to>0 && expected.length>0,'missing '+kind+' fixture');
+          for (const from of [...new Set([to-1,0])]) {
+            const start = begin(frames,from,to);
+            const runs = samples.map(t=>drawAt(start,t).dots);
+            assert(runs.every(dots=>dots.length===expected.length),'missing '+kind+' dots');
+            for (let j=0;j<expected.length;j++) {
+              const yy = runs.map(dots=>dots[j].y);
+              assert(yy.slice(1).every((y,i)=>kind==='pushup' ? y<yy[i] : y>yy[i]),kind+' reverses: '+yy);
+            }
+            if (!persistent) {
+              const color = VizThemes.colors[kind==='pushup'?'green':'peach'].toLowerCase();
+              assert(runs.every(dots=>dots.every(dot=>dot.color===color)),kind+' color changes mid-flight');
+            }
+            const interrupted = clock;
+            player.show(from,1);
+            for (const t of samples) {
+              const result = drawAt(interrupted,t);
+              assert(!result.dots.length && [...result.marks.values()].every(mark=>!(mark.flow>0)),
+                     'interrupted '+kind+' leaves a ghost');
+            }
+            stats.interruptions++;
+          }
+          stats.flows.push({preset,kind,edges:expected.length});
+        }
+        if (id === '03-range-query') {
+          const steps = trace(2), frames = bake(steps);
+          const to = steps.findIndex(step=>step.op && step.op!==steps[1].op);
+          const a = frames[1].byId.get('main/n1').slice, b = frames[to].byId.get('main/n1').slice;
+          const start = begin(frames,1,to);
+          for (const t of samples) {
+            const {slice} = drawAt(start,t).marks.get('main/n1');
+            assert(near(slice.x1,a.x1+(b.x1-a.x1)*t) && near(slice.x2,a.x2+(b.x2-a.x2)*t),
+                   'range slice jumps');
+          }
+          stats.checks.push('range slice interpolation');
+        }
+        if (id === '04-lazy-range') {
+          const steps = trace(0), frames = bake(steps);
+          const to = steps.findIndex(step=>step.title.startsWith('pushdown'));
+          const edge = frames[to].marks.find(mark=>mark.flow && frames[to-1].byId.get(mark.id)?.dash && !mark.dash);
+          assert(edge,'missing dashed-to-solid fixture');
+          const start = begin(frames,to-1,to);
+          assert(samples.every(t=>near(drawAt(start,t).marks.get(edge.id).dashGap,5*(1-t))),
+                 'lazy edge dash gap jumps');
+          const interrupted = clock, gap = painted.marks.get(edge.id).dashGap;
+          player.show(to-1,1);
+          assert(samples.every(t=>near(drawAt(interrupted,t).marks.get(edge.id).dashGap,gap+(5-gap)*t)),
+                 'lazy edge dash gap jumps when interrupted');
+          stats.checks.push('lazy dash transition and interruption');
+        }
+        if (persistent) {
+          const steps = trace(0,presets[0].ops.replace('Q 2 4 1 2','Q 3 4 3 4')), frames = bake(steps);
+          const to = steps.findIndex(step=>step.event==='query-same');
+          const start = begin(frames,to-1,to);
+          for (const t of samples) {
+            const result = drawAt(start,t);
+            for (const key of ['ptr/rt1','ptr/rt2']) {
+              const a = frames[to-1].byId.get(key), b = frames[to].byId.get(key), cursor = result.marks.get(key);
+              assert(['x','y','z','r'].every(axis=>near(cursor[axis],a[axis]+(b[axis]-a[axis])*t)),key+' jumps');
+            }
+            assert(result.guides.length===1,'pointer guide vanishes before the cursors meet');
+          }
+          const root = steps.findIndex(step=>step.event==='root' && step.roots.length===3);
+          const previous = frames[root-1].byId.get('1:1'), next = frames[root].byId.get('1:1');
+          assert(previous?.r===11 && next?.r===8.5,'missing layer-size fixture');
+          const advance = begin(frames,root-1,root);
+          assert(samples.every(t=>near(drawAt(advance,t).marks.get('1:1').r,11-2.5*t)),
+                 'previous version node size jumps');
+          stats.checks.push('persistent pointer guide, 3D interpolation, and layer sizing');
+        }
+        if (id === '07-permanent-tag' || id === '08-tree-of-trees' || id === '09-lichao') {
+          const frames = bake(trace(0));
+          const select = id==='07-permanent-tag' ? mark=>mark.id.startsWith('interval/active') :
+            id==='08-tree-of-trees' ? mark=>mark.id.startsWith('matrix/f') : mark=>mark.id.startsWith('fn/');
+          const to = frames.findIndex(frame=>frame.marks.some(select));
+          const mark = frames[to].marks.find(select);
+          const start = begin(frames,to-1,to);
+          const points = samples.map(t=>drawAt(start,t).marks.get(mark.id));
+          if (id==='09-lichao') {
+            assert(points.every((p,i)=>near(p.progress,samples[i])),'Li Chao segment reveal jumps');
+            const interrupted = clock, progress = points.at(-1).progress;
+            player.show(to-1,1);
+            for (const t of samples) {
+              const fading = drawAt(interrupted,t).marks.get(mark.id);
+              assert(near(fading.progress,progress) && near(fading.alpha,1-t),'Li Chao removal jumps');
+            }
+            const changed = (frame,i) => i && frame.marks.find(m=>m.id.startsWith('fn/') &&
+              m.type==='line' && frames[i-1].byId.has(m.id) && m.stroke!==frames[i-1].byId.get(m.id).stroke);
+            const swap = frames.findIndex(changed);
+            assert(swap>0,'missing Li Chao role swap fixture');
+            const b = changed(frames[swap],swap), a = frames[swap-1].byId.get(b.id);
+            const swapStart = begin(frames,swap-1,swap);
+            for (const t of samples) {
+              const line = drawAt(swapStart,t).marks.get(b.id);
+              const samePosition = ['x1','x2','y1','y2'].every(axis=>near(line[axis],b[axis]));
+              const color = line.stroke;
+              assert(samePosition && Array.isArray(color) && color[0]===a.stroke && color[1]===b.stroke && near(color[2],t),
+                     'Li Chao role swap jumps at '+t);
+            }
+          } else {
+            assert(points.every((p,i)=>near(p.alpha,(mark.alpha ?? 1)*samples[i])),'new marker flashes');
+          }
+          stats.checks.push(id==='07-permanent-tag'?'permanent-tag interval fade':
+            id==='08-tree-of-trees'?'matrix highlight opacity':'Li Chao segment creation, role swap and interruption');
+        }
+        return stats;
+      } finally {
+        VizCanvas.attach = attach;
+        performance.now = now;
+        window.requestAnimationFrame = request;
+        window.cancelAnimationFrame = cancel;
+        probe.remove();
+      }
+    }""", module)
+
+
 async def atomic(page):
     stats = await page.evaluate("""() => {
       const id = '06-persistent-3d';
@@ -396,10 +584,19 @@ async def verify_module(page,base,module,errors,screenshot):
     assert await layout(page) == "rgb(239, 241, 245)"
     assert await page.locator("#custom").is_visible()
     assert await page.locator("#input-toggle, #input-close").count() == 0
+    assert await page.locator("#apply").count() == 0
     assert await page.locator("#copy-embed").count() == 0
     assert await page.locator("#copy-panel").count() == 0
     assert await page.title() == await page.locator(".top h1").inner_text() == CHAPTER_TITLES[module]
     assert (await read_step(page))[0] == picture
+    if commands:
+        assert (await page.locator("#syntax").inner_text()).startswith("格式：")
+        buttons = await page.locator("#quick button").evaluate_all("""buttons => buttons.map(button => {
+          const style = getComputedStyle(button);
+          return [button.textContent,parseFloat(style.borderTopWidth),style.borderTopStyle];
+        })""")
+        assert buttons and all(label.startswith("增加") and width > 0 and style != "none"
+                               for label,width,style in buttons), buttons
     if screenshot:
         await page.screenshot(path=SHOTS/f"{module}.png",scale="css")
     if module == "08-tree-of-trees":
@@ -434,6 +631,7 @@ async def verify_module(page,base,module,errors,screenshot):
     await seek(page,flicker_start)
     await settle(page)
     frames = await sample_frames(page)
+    trajectories = await animation_trajectories(page,module)
     atom_count = None
     if module == "06-persistent-3d":
         atom_count = await atomic(page)
@@ -441,17 +639,21 @@ async def verify_module(page,base,module,errors,screenshot):
     await page.locator("#reset").click()
     assert (await read_step(page))[0] == 1
     await page.locator("#initial").fill("invalid")
-    await page.locator("#apply").click()
-    assert await page.locator("#status").is_visible() and await page.locator("#status").inner_text()
+    status = page.locator("#status")
+    assert await status.is_visible() and (await status.inner_text()).startswith("操作不合法：" if commands else "输入不合法：")
+    await expect(page.locator("#initial")).to_have_attribute("aria-invalid","true")
     assert await page.locator("#custom").is_visible() and (await read_step(page))[0] == 1
     await page.locator("#initial").fill(input_value)
     if commands:
         before = await page.locator("#operations").input_value()
         await page.locator("#quick button").first.click()
         assert (await page.locator("#operations").input_value()).startswith(before.rstrip()+"\n")
+        await page.locator("#operations").fill("BAD 1")
+        assert (await status.inner_text()).startswith("操作不合法：")
+        await expect(page.locator("#operations")).to_have_attribute("aria-invalid","true")
         await page.locator("#operations").fill(commands)
-    await page.locator("#apply").click()
-    assert await page.locator("#custom").is_visible() and await page.locator("#status").is_hidden()
+    assert await page.locator("#custom").is_visible() and await status.is_hidden() and not await status.inner_text()
+    assert await page.locator("#input-form [aria-invalid]").count() == 0
     assert await preset.input_value() == "custom"
     assert (await read_step(page))[0] == 1
     await expect(page.locator("#output-empty")).to_be_visible()
@@ -471,9 +673,14 @@ async def verify_module(page,base,module,errors,screenshot):
         await expect(output.first).to_have_attribute("aria-current","step")
         assert await output.count() == 1
         await seek(page,total)
+    await page.locator("#initial").fill(f"  {input_value}  ")
+    if commands:
+        await page.locator("#operations").fill("\n" + commands.replace(" ","  ") + "\n")
+    assert (await read_step(page)) == (total,total)
+    await expect(output.last.locator("span").last).to_have_text(str(expected))
     assert not errors, errors
     return {"page":module,**{key:round(value,2) for key,value in timing.items()},
-            "atomicSteps":atom_count,**frames}
+            "atomicSteps":atom_count,"trajectories":trajectories,**frames}
 
 
 async def verify_embed(page,base,module,errors):

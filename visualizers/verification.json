@@ -19,42 +19,121 @@
     "file": [
       {
         "page": "01-build",
-        "preset0TraceMs": 0.3,
-        "preset0BakeMs": 1.3,
+        "preset0TraceMs": 0.4,
+        "preset0BakeMs": 1.2,
         "atomicSteps": null,
-        "animationFrames": 94,
+        "trajectories": {
+          "samples": [
+            0.1,
+            0.25,
+            0.4,
+            0.55,
+            0.7,
+            0.85
+          ],
+          "flows": [
+            {
+              "preset": 0,
+              "kind": "pushup",
+              "edges": 2
+            }
+          ],
+          "interruptions": 2,
+          "checks": []
+        },
+        "animationFrames": 93,
         "backingResizes": 0,
         "minInkPixels": 919,
         "minRelativeInk": 0.69,
-        "minMeanRgb": 238.555
+        "minMeanRgb": 238.56
       },
       {
         "page": "02-point-ops",
-        "preset0TraceMs": 0.8,
-        "preset0BakeMs": 1.2,
+        "preset0TraceMs": 0.7,
+        "preset0BakeMs": 2.2,
         "atomicSteps": null,
+        "trajectories": {
+          "samples": [
+            0.1,
+            0.25,
+            0.4,
+            0.55,
+            0.7,
+            0.85
+          ],
+          "flows": [
+            {
+              "preset": 0,
+              "kind": "pushup",
+              "edges": 2
+            }
+          ],
+          "interruptions": 2,
+          "checks": []
+        },
         "animationFrames": 93,
         "backingResizes": 0,
         "minInkPixels": 2409,
         "minRelativeInk": 0.968,
-        "minMeanRgb": 236.434
+        "minMeanRgb": 236.437
       },
       {
         "page": "03-range-query",
         "preset0TraceMs": 0.5,
-        "preset0BakeMs": 1.9,
+        "preset0BakeMs": 1.1,
         "atomicSteps": null,
-        "animationFrames": 93,
+        "trajectories": {
+          "samples": [
+            0.1,
+            0.25,
+            0.4,
+            0.55,
+            0.7,
+            0.85
+          ],
+          "flows": [],
+          "interruptions": 0,
+          "checks": [
+            "range slice interpolation"
+          ]
+        },
+        "animationFrames": 94,
         "backingResizes": 0,
         "minInkPixels": 3174,
         "minRelativeInk": 1.0,
-        "minMeanRgb": 236.21
+        "minMeanRgb": 236.232
       },
       {
         "page": "04-lazy-range",
-        "preset0TraceMs": 0.5,
-        "preset0BakeMs": 1.4,
+        "preset0TraceMs": 0.8,
+        "preset0BakeMs": 1.6,
         "atomicSteps": null,
+        "trajectories": {
+          "samples": [
+            0.1,
+            0.25,
+            0.4,
+            0.55,
+            0.7,
+            0.85
+          ],
+          "flows": [
+            {
+              "preset": 0,
+              "kind": "pushdown",
+              "edges": 2
+            },
+            {
+              "preset": 2,
+              "kind": "pushup",
+              "edges": 2
+            }
+          ],
+          "interruptions": 4,
+          "checks": [
+            "lazy dash transition and interruption"
+          ]
+        },
         "animationFrames": 94,
         "backingResizes": 0,
         "minInkPixels": 3668,
@@ -64,31 +143,96 @@
       {
         "page": "05-dynamic-sparse",
         "preset0TraceMs": 0.8,
-        "preset0BakeMs": 1.8,
+        "preset0BakeMs": 2.1,
         "atomicSteps": null,
-        "animationFrames": 94,
+        "trajectories": {
+          "samples": [
+            0.1,
+            0.25,
+            0.4,
+            0.55,
+            0.7,
+            0.85
+          ],
+          "flows": [
+            {
+              "preset": 0,
+              "kind": "pushup",
+              "edges": 1
+            },
+            {
+              "preset": 2,
+              "kind": "pushup",
+              "edges": 1
+            }
+          ],
+          "interruptions": 4,
+          "checks": []
+        },
+        "animationFrames": 93,
         "backingResizes": 0,
         "minInkPixels": 825,
         "minRelativeInk": 0.998,
-        "minMeanRgb": 240.456
+        "minMeanRgb": 240.455
       },
       {
         "page": "06-persistent-3d",
-        "preset0TraceMs": 0.2,
-        "preset0BakeMs": 1.9,
+        "preset0TraceMs": 0.3,
+        "preset0BakeMs": 0.8,
         "atomicSteps": 36,
-        "animationFrames": 94,
+        "trajectories": {
+          "samples": [
+            0.1,
+            0.25,
+            0.4,
+            0.55,
+            0.7,
+            0.85
+          ],
+          "flows": [
+            {
+              "preset": 0,
+              "kind": "pushup",
+              "edges": 2
+            },
+            {
+              "preset": 1,
+              "kind": "pushup",
+              "edges": 2
+            }
+          ],
+          "interruptions": 4,
+          "checks": [
+            "persistent pointer guide, 3D interpolation, and layer sizing"
+          ]
+        },
+        "animationFrames": 93,
         "backingResizes": 0,
         "minInkPixels": 2255,
         "minRelativeInk": 1.0,
-        "minMeanRgb": 236.066
+        "minMeanRgb": 236.058
       },
       {
         "page": "07-permanent-tag",
-        "preset0TraceMs": 0.4,
+        "preset0TraceMs": 0.5,
         "preset0BakeMs": 0.5,
         "atomicSteps": null,
-        "animationFrames": 92,
+        "trajectories": {
+          "samples": [
+            0.1,
+            0.25,
+            0.4,
+            0.55,
+            0.7,
+            0.85
+          ],
+          "flows": [],
+          "interruptions": 0,
+          "checks": [
+            "permanent-tag interval fade"
+          ]
+        },
+        "animationFrames": 91,
         "backingResizes": 0,
         "minInkPixels": 728,
         "minRelativeInk": 0.996,
@@ -97,9 +241,24 @@
       {
         "page": "08-tree-of-trees",
         "preset0TraceMs": 0.6,
-        "preset0BakeMs": 5.7,
+        "preset0BakeMs": 6.2,
         "atomicSteps": null,
-        "animationFrames": 94,
+        "trajectories": {
+          "samples": [
+            0.1,
+            0.25,
+            0.4,
+            0.55,
+            0.7,
+            0.85
+          ],
+          "flows": [],
+          "interruptions": 0,
+          "checks": [
+            "matrix highlight opacity"
+          ]
+        },
+        "animationFrames": 93,
         "backingResizes": 0,
         "minInkPixels": 2329,
         "minRelativeInk": 0.967,
@@ -107,14 +266,29 @@
       },
       {
         "page": "09-lichao",
-        "preset0TraceMs": 0.6,
-        "preset0BakeMs": 0.3,
+        "preset0TraceMs": 0.7,
+        "preset0BakeMs": 0.5,
         "atomicSteps": null,
+        "trajectories": {
+          "samples": [
+            0.1,
+            0.25,
+            0.4,
+            0.55,
+            0.7,
+            0.85
+          ],
+          "flows": [],
+          "interruptions": 0,
+          "checks": [
+            "Li Chao segment creation, role swap and interruption"
+          ]
+        },
         "animationFrames": 94,
         "backingResizes": 0,
         "minInkPixels": 654,
         "minRelativeInk": 0.788,
-        "minMeanRgb": 213.817
+        "minMeanRgb": 235.694
       },
       {
         "page": "index",
@@ -124,43 +298,122 @@
     "http": [
       {
         "page": "01-build",
-        "preset0TraceMs": 0.3,
-        "preset0BakeMs": 0.5,
+        "preset0TraceMs": 0.2,
+        "preset0BakeMs": 0.8,
         "atomicSteps": null,
+        "trajectories": {
+          "samples": [
+            0.1,
+            0.25,
+            0.4,
+            0.55,
+            0.7,
+            0.85
+          ],
+          "flows": [
+            {
+              "preset": 0,
+              "kind": "pushup",
+              "edges": 2
+            }
+          ],
+          "interruptions": 2,
+          "checks": []
+        },
         "animationFrames": 93,
         "backingResizes": 0,
         "minInkPixels": 919,
         "minRelativeInk": 0.69,
-        "minMeanRgb": 238.555
+        "minMeanRgb": 238.56
       },
       {
         "page": "02-point-ops",
-        "preset0TraceMs": 0.5,
-        "preset0BakeMs": 0.8,
-        "atomicSteps": null,
-        "animationFrames": 93,
-        "backingResizes": 0,
-        "minInkPixels": 2409,
-        "minRelativeInk": 0.968,
-        "minMeanRgb": 236.412
-      },
-      {
-        "page": "03-range-query",
         "preset0TraceMs": 0.6,
         "preset0BakeMs": 1.7,
         "atomicSteps": null,
-        "animationFrames": 93,
+        "trajectories": {
+          "samples": [
+            0.1,
+            0.25,
+            0.4,
+            0.55,
+            0.7,
+            0.85
+          ],
+          "flows": [
+            {
+              "preset": 0,
+              "kind": "pushup",
+              "edges": 2
+            }
+          ],
+          "interruptions": 2,
+          "checks": []
+        },
+        "animationFrames": 94,
+        "backingResizes": 0,
+        "minInkPixels": 2409,
+        "minRelativeInk": 0.968,
+        "minMeanRgb": 236.406
+      },
+      {
+        "page": "03-range-query",
+        "preset0TraceMs": 0.4,
+        "preset0BakeMs": 1.1,
+        "atomicSteps": null,
+        "trajectories": {
+          "samples": [
+            0.1,
+            0.25,
+            0.4,
+            0.55,
+            0.7,
+            0.85
+          ],
+          "flows": [],
+          "interruptions": 0,
+          "checks": [
+            "range slice interpolation"
+          ]
+        },
+        "animationFrames": 94,
         "backingResizes": 0,
         "minInkPixels": 3174,
         "minRelativeInk": 1.0,
-        "minMeanRgb": 236.217
+        "minMeanRgb": 236.209
       },
       {
         "page": "04-lazy-range",
-        "preset0TraceMs": 0.6,
-        "preset0BakeMs": 1.4,
+        "preset0TraceMs": 0.9,
+        "preset0BakeMs": 1.5,
         "atomicSteps": null,
-        "animationFrames": 93,
+        "trajectories": {
+          "samples": [
+            0.1,
+            0.25,
+            0.4,
+            0.55,
+            0.7,
+            0.85
+          ],
+          "flows": [
+            {
+              "preset": 0,
+              "kind": "pushdown",
+              "edges": 2
+            },
+            {
+              "preset": 2,
+              "kind": "pushup",
+              "edges": 2
+            }
+          ],
+          "interruptions": 4,
+          "checks": [
+            "lazy dash transition and interruption"
+          ]
+        },
+        "animationFrames": 94,
         "backingResizes": 0,
         "minInkPixels": 3668,
         "minRelativeInk": 0.998,
@@ -169,31 +422,96 @@
       {
         "page": "05-dynamic-sparse",
         "preset0TraceMs": 0.8,
-        "preset0BakeMs": 1.8,
+        "preset0BakeMs": 2,
         "atomicSteps": null,
+        "trajectories": {
+          "samples": [
+            0.1,
+            0.25,
+            0.4,
+            0.55,
+            0.7,
+            0.85
+          ],
+          "flows": [
+            {
+              "preset": 0,
+              "kind": "pushup",
+              "edges": 1
+            },
+            {
+              "preset": 2,
+              "kind": "pushup",
+              "edges": 1
+            }
+          ],
+          "interruptions": 4,
+          "checks": []
+        },
         "animationFrames": 93,
         "backingResizes": 0,
         "minInkPixels": 825,
         "minRelativeInk": 0.998,
-        "minMeanRgb": 240.459
+        "minMeanRgb": 240.455
       },
       {
         "page": "06-persistent-3d",
-        "preset0TraceMs": 0.1,
-        "preset0BakeMs": 1.6,
+        "preset0TraceMs": 0.2,
+        "preset0BakeMs": 1,
         "atomicSteps": 36,
+        "trajectories": {
+          "samples": [
+            0.1,
+            0.25,
+            0.4,
+            0.55,
+            0.7,
+            0.85
+          ],
+          "flows": [
+            {
+              "preset": 0,
+              "kind": "pushup",
+              "edges": 2
+            },
+            {
+              "preset": 1,
+              "kind": "pushup",
+              "edges": 2
+            }
+          ],
+          "interruptions": 4,
+          "checks": [
+            "persistent pointer guide, 3D interpolation, and layer sizing"
+          ]
+        },
         "animationFrames": 93,
         "backingResizes": 0,
         "minInkPixels": 2255,
         "minRelativeInk": 1.0,
-        "minMeanRgb": 236.069
+        "minMeanRgb": 236.07
       },
       {
         "page": "07-permanent-tag",
         "preset0TraceMs": 0.3,
-        "preset0BakeMs": 0.6,
+        "preset0BakeMs": 0.4,
         "atomicSteps": null,
-        "animationFrames": 93,
+        "trajectories": {
+          "samples": [
+            0.1,
+            0.25,
+            0.4,
+            0.55,
+            0.7,
+            0.85
+          ],
+          "flows": [],
+          "interruptions": 0,
+          "checks": [
+            "permanent-tag interval fade"
+          ]
+        },
+        "animationFrames": 92,
         "backingResizes": 0,
         "minInkPixels": 728,
         "minRelativeInk": 0.996,
@@ -202,8 +520,23 @@
       {
         "page": "08-tree-of-trees",
         "preset0TraceMs": 0.4,
-        "preset0BakeMs": 5.8,
+        "preset0BakeMs": 6.7,
         "atomicSteps": null,
+        "trajectories": {
+          "samples": [
+            0.1,
+            0.25,
+            0.4,
+            0.55,
+            0.7,
+            0.85
+          ],
+          "flows": [],
+          "interruptions": 0,
+          "checks": [
+            "matrix highlight opacity"
+          ]
+        },
         "animationFrames": 92,
         "backingResizes": 0,
         "minInkPixels": 2329,
@@ -212,14 +545,29 @@
       },
       {
         "page": "09-lichao",
-        "preset0TraceMs": 0.5,
-        "preset0BakeMs": 0.4,
+        "preset0TraceMs": 0.6,
+        "preset0BakeMs": 0.6,
         "atomicSteps": null,
-        "animationFrames": 93,
+        "trajectories": {
+          "samples": [
+            0.1,
+            0.25,
+            0.4,
+            0.55,
+            0.7,
+            0.85
+          ],
+          "flows": [],
+          "interruptions": 0,
+          "checks": [
+            "Li Chao segment creation, role swap and interruption"
+          ]
+        },
+        "animationFrames": 94,
         "backingResizes": 0,
         "minInkPixels": 654,
         "minRelativeInk": 0.788,
-        "minMeanRgb": 213.817
+        "minMeanRgb": 235.695
       },
       {
         "page": "index",
@@ -618,7 +966,7 @@
       "09-lichao"
     ]
   },
-  "sampledAnimationFrames": 1678,
+  "sampledAnimationFrames": 1677,
   "sampledThemeSwitchFrames": 324,
   "themeScreenshots": [
     "C:\\Users\\jmx18\\.gemini\\antigravity-cli\\brain\\3d11267c-a1d6-499e-90ce-cdda1550393e\\scratch\\rt1-rt2-shots\\add-link-latte.png",
@@ -1640,5 +1988,239 @@
     "nestedHttp": 9,
     "mobile": 9,
     "embedHeight": 620
+  },
+  "liveConsole": {
+    "layouts": 72,
+    "quickActions": 34,
+    "lowestButtonContrast": {
+      "latte/rest": 7.062,
+      "latte/hover": 4.7208,
+      "latte/active": 6.1655,
+      "frappe/rest": 8.0584,
+      "frappe/hover": 4.9796,
+      "frappe/active": 6.5064
+    },
+    "review": [
+      {
+        "file": "C:\\Users\\jmx18\\.gemini\\antigravity-cli\\brain\\3d11267c-a1d6-499e-90ce-cdda1550393e\\scratch\\live-console-shots\\06-persistent-3d-latte.png",
+        "theme": "latte",
+        "step": 36
+      },
+      {
+        "file": "C:\\Users\\jmx18\\.gemini\\antigravity-cli\\brain\\3d11267c-a1d6-499e-90ce-cdda1550393e\\scratch\\live-console-shots\\06-persistent-3d-invalid.png",
+        "theme": "latte",
+        "step": 36
+      },
+      {
+        "file": "C:\\Users\\jmx18\\.gemini\\antigravity-cli\\brain\\3d11267c-a1d6-499e-90ce-cdda1550393e\\scratch\\live-console-shots\\04-lazy-range-latte.png",
+        "theme": "latte",
+        "step": 5
+      },
+      {
+        "file": "C:\\Users\\jmx18\\.gemini\\antigravity-cli\\brain\\3d11267c-a1d6-499e-90ce-cdda1550393e\\scratch\\live-console-shots\\04-lazy-range-frappe.png",
+        "theme": "frappe",
+        "step": 5
+      },
+      {
+        "file": "C:\\Users\\jmx18\\.gemini\\antigravity-cli\\brain\\3d11267c-a1d6-499e-90ce-cdda1550393e\\scratch\\live-console-shots\\04-lazy-range-mobile.png",
+        "theme": "latte",
+        "step": 17
+      }
+    ],
+    "features": [
+      "partial edit preserves the last valid canvas",
+      "live keystrokes update immediately",
+      "equivalent commands preserve playback",
+      "Enter keeps the page and playback state",
+      "same-total array edit regenerates its trace",
+      "preset switch clears validation errors",
+      "build input validates live",
+      "invalid URL keeps a valid preset"
+    ]
+  },
+  "animationAudit": {
+    "frappe": {
+      "01-build": {
+        "samples": [
+          0.1,
+          0.25,
+          0.4,
+          0.55,
+          0.7,
+          0.85
+        ],
+        "flows": [
+          {
+            "preset": 0,
+            "kind": "pushup",
+            "edges": 2
+          }
+        ],
+        "interruptions": 2,
+        "checks": []
+      },
+      "02-point-ops": {
+        "samples": [
+          0.1,
+          0.25,
+          0.4,
+          0.55,
+          0.7,
+          0.85
+        ],
+        "flows": [
+          {
+            "preset": 0,
+            "kind": "pushup",
+            "edges": 2
+          }
+        ],
+        "interruptions": 2,
+        "checks": []
+      },
+      "03-range-query": {
+        "samples": [
+          0.1,
+          0.25,
+          0.4,
+          0.55,
+          0.7,
+          0.85
+        ],
+        "flows": [],
+        "interruptions": 0,
+        "checks": [
+          "range slice interpolation"
+        ]
+      },
+      "04-lazy-range": {
+        "samples": [
+          0.1,
+          0.25,
+          0.4,
+          0.55,
+          0.7,
+          0.85
+        ],
+        "flows": [
+          {
+            "preset": 0,
+            "kind": "pushdown",
+            "edges": 2
+          },
+          {
+            "preset": 2,
+            "kind": "pushup",
+            "edges": 2
+          }
+        ],
+        "interruptions": 4,
+        "checks": [
+          "lazy dash transition and interruption"
+        ]
+      },
+      "05-dynamic-sparse": {
+        "samples": [
+          0.1,
+          0.25,
+          0.4,
+          0.55,
+          0.7,
+          0.85
+        ],
+        "flows": [
+          {
+            "preset": 0,
+            "kind": "pushup",
+            "edges": 1
+          },
+          {
+            "preset": 2,
+            "kind": "pushup",
+            "edges": 1
+          }
+        ],
+        "interruptions": 4,
+        "checks": []
+      },
+      "06-persistent-3d": {
+        "samples": [
+          0.1,
+          0.25,
+          0.4,
+          0.55,
+          0.7,
+          0.85
+        ],
+        "flows": [
+          {
+            "preset": 0,
+            "kind": "pushup",
+            "edges": 2
+          },
+          {
+            "preset": 1,
+            "kind": "pushup",
+            "edges": 2
+          }
+        ],
+        "interruptions": 4,
+        "checks": [
+          "persistent pointer guide, 3D interpolation, and layer sizing"
+        ]
+      },
+      "07-permanent-tag": {
+        "samples": [
+          0.1,
+          0.25,
+          0.4,
+          0.55,
+          0.7,
+          0.85
+        ],
+        "flows": [],
+        "interruptions": 0,
+        "checks": [
+          "permanent-tag interval fade"
+        ]
+      },
+      "08-tree-of-trees": {
+        "samples": [
+          0.1,
+          0.25,
+          0.4,
+          0.55,
+          0.7,
+          0.85
+        ],
+        "flows": [],
+        "interruptions": 0,
+        "checks": [
+          "matrix highlight opacity"
+        ]
+      },
+      "09-lichao": {
+        "samples": [
+          0.1,
+          0.25,
+          0.4,
+          0.55,
+          0.7,
+          0.85
+        ],
+        "flows": [],
+        "interruptions": 0,
+        "checks": [
+          "Li Chao segment creation, role swap and interruption"
+        ]
+      }
+    },
+    "preservedRepoScreenshots": 10,
+    "identicalRegeneratedPreviews": 10
+  },
+  "terseLegend": {
+    "moduleCount": 9,
+    "layouts": 54,
+    "items": 150
   }
 }
