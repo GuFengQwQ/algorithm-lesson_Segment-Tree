@@ -8,7 +8,7 @@ import re
 import subprocess
 import sys
 from contextlib import contextmanager
-from html import escape, unescape
+from html import escape
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from itertools import cycle
 from pathlib import Path
@@ -396,7 +396,8 @@ async def verify_module(page,base,module,errors,screenshot):
     assert await layout(page) == "rgb(239, 241, 245)"
     assert await page.locator("#custom").is_visible()
     assert await page.locator("#input-toggle, #input-close").count() == 0
-    await expect(page.locator("#copy-embed")).to_have_attribute("title","复制博客 iframe 嵌入代码")
+    assert await page.locator("#copy-embed").count() == 0
+    assert await page.locator("#copy-panel").count() == 0
     assert await page.title() == await page.locator(".top h1").inner_text() == CHAPTER_TITLES[module]
     assert (await read_step(page))[0] == picture
     if screenshot:
@@ -470,14 +471,6 @@ async def verify_module(page,base,module,errors,screenshot):
         await expect(output.first).to_have_attribute("aria-current","step")
         assert await output.count() == 1
         await seek(page,total)
-    await page.locator("#copy-embed").click()
-    await expect(page.locator("#embed-copy-status")).to_have_text(re.compile("已复制|Ctrl\\+C"))
-    code = await page.locator("#embed-code").input_value()
-    start = "./visualizers/" if base.startswith("file:") else base
-    src = unescape(re.search(r'src="([^"]+)"',code).group(1))
-    assert src.startswith(f"{start}{module}.html?")
-    params = parse_qs(urlsplit(src).query)
-    assert params == {"embed":["1"],"input":[input_value],"step":[str(total)],"theme":["latte"]} | ({"ops":[commands]} if commands else {})
     assert not errors, errors
     return {"page":module,**{key:round(value,2) for key,value in timing.items()},
             "atomicSteps":atom_count,**frames}
@@ -638,10 +631,6 @@ async def verify_themes(page,base,route,errors):
         await expect(page.locator("html")).to_have_attribute("data-theme","frappe")
         await page.goto(base+"06-persistent-3d.html")
         await expect(page.locator("html")).to_have_attribute("data-theme","frappe")
-    else:
-        await page.locator("#copy-embed").click()
-        code = await page.locator("#embed-code").input_value()
-        assert "theme=frappe" in code and "embed=1" in code,code
     assert not errors, errors
     return {"page":route,"themes":results}
 

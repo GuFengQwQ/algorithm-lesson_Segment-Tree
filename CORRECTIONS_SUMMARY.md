@@ -220,7 +220,7 @@ while (q--) {
 
 ### 在文章中嵌入
 
-在已部署模块的正常页面选择预设或运行自定义输入，跳到希望分享的步骤，再点「嵌入」。粘贴到支持原生 HTML 的 Markdown 文章中。若渲染器会过滤 `<iframe>`，可用同一段 HTML 制作主题组件或短代码。网页上复制出的代码带有当前部署的绝对地址。本地 `file://` 页面复制出的 `./visualizers/…` 从文章网址解析，可将 `visualizers/` 放到该网址对应目录，或将 `src` 改为已发布的 HTTPS 地址。
+把已部署模块的页面地址填入 `<iframe>` 的 `src`，加上 `?embed=1`。其余参数可指定预设、自定义输入、起始步骤和配色。文章支持原生 HTML 时可直接插入 iframe。若 Markdown 渲染器会过滤 `<iframe>`，可用同一段 HTML 制作主题组件或短代码。
 
 下面的示例用 Catppuccin Latte 配色从第 30 步打开「树套树」。替换 `src` 中的部署地址即可。
 
@@ -244,7 +244,7 @@ while (q--) {
 | `input` | 初始数组或值域，也可以是网格尺寸。例 `1 2 3 4`、`8`、`4x4`。 |
 | `ops` | 自定义操作序列，每行一条命令。使用 `URLSearchParams` 编码空格、换行和其他字符。 |
 | `mode=basic` 或 `mode=full` | 仅用于 `07-permanent-tag`。配合 `input=4` 或 `input=8` 选择模式与区间长度。 |
-| `theme` | `latte` 使用 Catppuccin Latte，`frappe` 使用 Catppuccin Frappé。亦可用 `light` 或 `dark`。URL 参数优先于本机保存的配色，复制嵌入代码时会带上当前配色。 |
+| `theme` | 在 iframe 的 `src` 中用 `theme=latte` 或 `theme=frappe` 指定 Catppuccin 配色，也可用 `light` 或 `dark`。URL 参数优先于本机保存的配色。 |
 
 用 `URLSearchParams` 生成自定义演示链接，便于输入多行命令。以下示例可运行在浏览器控制台，得到的 URL 可放入 iframe 的 `src`。手写 HTML 属性时用 `&amp;` 分隔查询参数。
 

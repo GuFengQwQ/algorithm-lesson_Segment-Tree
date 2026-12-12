@@ -54,7 +54,6 @@
         <select id="preset" aria-label="教学预设">${presetOptions}<option value="custom" hidden>自定义</option></select>
         ${viewControls}
         <div id="theme-control"></div>
-        <button id="copy-embed" type="button" title="复制博客 iframe 嵌入代码">嵌入</button>
       </div>
     </header>`}
     ${embed ? '' : legend}
@@ -90,10 +89,7 @@
         <h2 id="output-title">输出</h2>
         <div id="console-output" class="output-list" aria-live="polite"><span id="output-empty">—</span></div>
       </section>
-    </aside><div class="copy-panel" id="copy-panel" hidden>
-      <output id="embed-copy-status" aria-live="polite"></output>
-      <textarea id="embed-code" rows="4" readonly hidden aria-label="嵌入代码"></textarea>
-    </div>`}`;
+    </aside>`}`;
 
   const canvas = $(canvasId);
   const player = persistent ? PersistentCanvas.attach(canvas,view => {
@@ -298,28 +294,6 @@
       }
     }
   }
-  async function copyEmbed() {
-    const escape = value => value.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;');
-    const src = location.protocol === 'file:' ? `./visualizers/${id}.html` : location.origin+location.pathname;
-    const panel = $('copy-panel'), field = $('embed-code'), status = $('embed-copy-status');
-    field.value = `<iframe src="${escape(src+'?'+shareParams(true))}" title="${escape(details.title)}" width="100%" height="620" loading="lazy" style="display:block;border:0"></iframe>`;
-    panel.hidden = false;
-    field.hidden = true;
-    try {
-      await navigator.clipboard.writeText(field.value);
-      status.value = '已复制';
-    } catch {
-      field.hidden = false;
-      field.focus({preventScroll:true});
-      field.select();
-      if (document.execCommand?.('copy')) {
-        field.hidden = true;
-        $('copy-embed').focus();
-        status.value = '已复制';
-      } else status.value = 'Ctrl+C';
-    }
-    if (field.hidden) setTimeout(() => { if (field.hidden) panel.hidden = true; },1800);
-  }
 
   function selectNode(value) {
     selected = value;
@@ -342,7 +316,6 @@
     });
   }
   if (inputForm) {
-    $('copy-embed').addEventListener('click',copyEmbed);
     presetField.addEventListener('change',() => setPreset(Number(presetField.value)));
     inputForm.addEventListener('submit',event => {
       event.preventDefault();
