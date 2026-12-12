@@ -28,6 +28,21 @@
     <div class="operation-tools"><small id="syntax">${details.format}</small>
       <div id="quick" class="quick" aria-label="追加操作"></div></div>` : '';
   const canvasId = persistent ? 'persistent' : 'diagram';
+  const legendItems = {
+    '01-build': [['blue','二分下潜'],['green','叶子赋值 / pushup']],
+    '02-point-ops': [['blue','下潜路径 / 查询目标'],['green','修改目标 / 命中与回溯']],
+    '03-range-query': [['blue','查询目标 / 部分相交'],['green','完全覆盖（返回）']],
+    '04-lazy-range': [['blue','查询 / 下潜'],['green','单点修改 / 命中回溯'],['amber','区间修改 / lazy'],['peach','pushdown']],
+    '05-dynamic-sparse': [['blue','开点 / 下潜'],['green','命中 / 更新回溯']],
+    '06-persistent-3d': [['ptr-rt1','rt1（旧版）'],['ptr-rt2','rt2（新版）'],
+      ['muted-ink','新建链','solid'],['ptr-shared','复用旧子树','dashed']],
+    '07-permanent-tag': [['blue','下潜 / 路径累加'],['amber','永久标记'],['green','查询命中 / 交集']],
+    '08-tree-of-trees': [['blue','部分相交'],['green','完全覆盖'],['amber','挂接标记']],
+    '09-lichao': [['blue','原线段 g(x)'],['peach','新线段 f(x)'],['green','当前胜者']],
+  };
+  const legend = `<div class="legend" role="group" aria-label="图例">${legendItems[id].map(([color,label,kind='dot']) =>
+    `<span class="legend-item"><span class="legend-swatch" data-kind="${kind}" style="--swatch: var(--${color})" aria-hidden="true"></span>${label}</span>`
+  ).join('')}</div>`;
 
   $('app').innerHTML = `
     ${embed ? `<header class="embed-bar"><h1>${details.title}</h1>
@@ -39,9 +54,10 @@
         <select id="preset" aria-label="教学预设">${presetOptions}<option value="custom" hidden>自定义</option></select>
         ${viewControls}
         <div id="theme-control"></div>
-        <button id="copy-embed" type="button">嵌入</button>
+        <button id="copy-embed" type="button" title="复制博客 iframe 嵌入代码">嵌入</button>
       </div>
     </header>`}
+    ${embed ? '' : legend}
     <main class="stage">
       <canvas id="${canvasId}" class="diagram" role="img" aria-label="${details.title}"></canvas>
       ${embed ? viewControls : ''}
@@ -52,6 +68,7 @@
       ${outer ? '<label class="outer-picker"><span>X</span><select id="outer-node" aria-label="外层节点"><option value="auto">自动</option></select></label>' : ''}
       ${persistent ? '<div class="zoom"><button id="zoom-out" type="button" aria-label="缩小">−</button><button id="zoom-in" type="button" aria-label="放大">＋</button></div>' : ''}
     </main>
+    ${embed ? legend : ''}
     <output class="formula" id="step-formula" aria-live="polite"></output>
     <footer class="transport" aria-label="播放控制">
       <button id="prev" type="button" aria-label="上一步" title="上一步">‹</button>

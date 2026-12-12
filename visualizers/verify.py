@@ -171,7 +171,17 @@ async def layout(page, embed=False, index=False):
       const outside = rect => !rect || rect.width < 1 || rect.height < 1 || rect.left < -1 ||
         rect.right > innerWidth + 1 || rect.top < -1 || (!index && rect.bottom > innerHeight + 1);
       const selectors = index ? ['.gallery-header','.gallery'] :
-        ['.stage','canvas','.formula','.transport',embed ? '.embed-bar' : '.top'];
+        ['.legend','.stage','canvas','.formula','.transport',embed ? '.embed-bar' : '.top'];
+      const legend = document.querySelector('.legend');
+      const legendBox = legend?.getBoundingClientRect();
+      const overlaps = (a,b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+      const obstacles = ['.stage','.embed-bar','.views','.formula','.transport','#custom'];
+      const legendOverlaps = legendBox ? obstacles.filter(selector => [...document.querySelectorAll(selector)]
+        .some(element => overlaps(legendBox,element.getBoundingClientRect()))) : [];
+      const stage = document.querySelector('.stage')?.getBoundingClientRect();
+      const legendPlaced = index ? !legend : legendBox && stage &&
+        getComputedStyle(legend).visibility === 'visible' &&
+        (embed ? legendBox.top >= stage.bottom : legendBox.bottom <= stage.top);
       const console = document.querySelector('#custom');
       const dock = console?.getBoundingClientRect();
       const shown = console && getComputedStyle(console).visibility === 'visible' && !outside(dock);
@@ -183,6 +193,7 @@ async def layout(page, embed=False, index=False):
           (!index && document.documentElement.scrollHeight > innerHeight),
         outside:selectors.filter(s => outside(document.querySelector(s)?.getBoundingClientRect())),
         docked,
+        legendPlaced,legendOverlaps,
         media:document.querySelectorAll('video,svg:not(#theme-toggle svg)').length,
         toggle:document.querySelectorAll('#theme-toggle svg').length,
         canvas:document.querySelectorAll('canvas').length,
@@ -192,6 +203,7 @@ async def layout(page, embed=False, index=False):
       };
     }""", {"embed": embed, "index": index})
     assert not result["overflow"] and not result["outside"] and result["docked"], result
+    assert result["legendPlaced"] and not result["legendOverlaps"], result
     assert result["toggle"] == 1 and result["media"] == 0 and result["canvas"] == (0 if index else 1) and result["backing"], result
     return result["base"]
 
@@ -384,6 +396,7 @@ async def verify_module(page,base,module,errors,screenshot):
     assert await layout(page) == "rgb(239, 241, 245)"
     assert await page.locator("#custom").is_visible()
     assert await page.locator("#input-toggle, #input-close").count() == 0
+    await expect(page.locator("#copy-embed")).to_have_attribute("title","复制博客 iframe 嵌入代码")
     assert await page.title() == await page.locator(".top h1").inner_text() == CHAPTER_TITLES[module]
     assert (await read_step(page))[0] == picture
     if screenshot:
