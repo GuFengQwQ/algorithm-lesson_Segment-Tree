@@ -1,0 +1,2051 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>线段树建树</title>
+  <script>
+/* The same palette tokens drive the page and both Canvas renderers. */
+(() => {
+  'use strict';
+  const keys = 'base mantle crust surface edge ink muted quiet blue sapphire green amber peach red teal mauve ceramic'.split(' ');
+  const palette = hex => Object.fromEntries(hex.split(' ').map((value,i) => [keys[i],'#'+value]));
+  const palettes = {
+    latte: palette('eff1f5 e6e9ef dce0e8 ccd0da bcc0cc 4c4f69 6c6f85 9ca0b0 1e66f5 209fb5 40a02b df8e1d fe640b d20f39 179299 8839ef dce5f1'),
+    frappe: palette('303446 292c3c 232634 414559 51576d c6d0f5 a5adce 737994 8caaee 85c1dc a6d189 e5c890 ef9f76 e78284 81c8be ca9ee6 51576d'),
+  };
+  const tokens = Object.fromEntries(keys.map(key => [key,key]));
+  const storageKey = 'segtree.theme';
+  const valid = value => Object.hasOwn(palettes,value) ? value : null;
+  const urlTheme = () => {
+    const value = new URLSearchParams(location.search).get('theme');
+    if (value === 'light') return 'latte';
+    if (value === 'dark') return 'frappe';
+    return valid(value);
+  };
+  const saved = () => {
+    try { return valid(localStorage.getItem(storageKey)); }
+    catch { return null; }
+  };
+  let current, textColors;
+  const rgb = hex => [1,3,5].map(start => parseInt(hex.slice(start,start+2),16));
+  function luminance(hex) {
+    return rgb(hex).map(value => value/255).map(value =>
+      value <= .04045 ? value/12.92 : ((value+.055)/1.055)**2.4
+    ).reduce((sum,v,i) => sum+v*[.2126,.7152,.0722][i],0);
+  }
+  function contrast(a,b) {
+    const x = luminance(a), y = luminance(b);
+    return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);
+  }
+  function mix(a,b,t) {
+    if (!a || !b || a === b) return b ?? a;
+    const target = rgb(b);
+    return '#'+rgb(a).map((value,i) => Math.round(value+(target[i]-value)*t).toString(16).padStart(2,'0')).join('');
+  }
+  function forText(key) {
+    return textColors[key] ?? key;
+  }
+  function apply(name) {
+    if (name === current) return;
+    current = name;
+    const root = document.documentElement;
+    const colors = palettes[name];
+    root.dataset.theme = name;
+    root.style.colorScheme = name === 'frappe' ? 'dark' : 'light';
+    textColors = {};
+    for (const [key,color] of Object.entries(colors)) {
+      root.style.setProperty('--'+key,color);
+      let adjusted = color;
+      for (let i=1; i<=10 && contrast(adjusted,colors.base)<4.65; i++) adjusted = mix(color,colors.ink,i/10);
+      textColors[key] = adjusted;
+      root.style.setProperty('--'+key+'-ink',adjusted);
+    }
+    window.dispatchEvent(new CustomEvent('segtree-theme'));
+  }
+  function choose(name) {
+    if (!valid(name)) return;
+    try { localStorage.setItem(storageKey,name); } catch { /* The theme still travels with local links. */ }
+    const url = new URL(location.href);
+    if (url.searchParams.has('theme')) {
+      url.searchParams.set('theme',name);
+      try { history.replaceState(null,'',url); } catch { /* Some file origins disallow history writes. */ }
+    }
+    apply(name);
+  }
+  function mount(host) {
+    host.innerHTML = `<button type="button" id="theme-toggle" class="theme-toggle">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.55"
+        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+        <path class="moon-icon" d="M20.5 15.1A8.5 8.5 0 0 1 8.9 3.5a8.8 8.8 0 1 0 11.6 11.6Z"/>
+        <g class="sun-icon">
+          <circle cx="12" cy="12" r="4"/>
+          <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/>
+        </g>
+      </svg>
+    </button>`;
+    const button = host.firstElementChild;
+    const update = () => {
+      const label = current === 'latte' ? '切换到暗色' : '切换到亮色';
+      button.title = label;
+      button.setAttribute('aria-label',label);
+    };
+    button.addEventListener('click',() => choose(current === 'latte' ? 'frappe' : 'latte'));
+    window.addEventListener('segtree-theme',update);
+    update();
+  }
+
+  apply(urlTheme() ?? saved() ?? 'latte');
+  window.addEventListener('storage',event => {
+    if (!urlTheme() && event.key === storageKey) apply(saved() ?? 'latte');
+  });
+  globalThis.VizThemes = {
+    tokens,mix,forText,mount,
+    get name() { return current; },
+    get colors() { return palettes[current]; },
+    get dark() { return current === 'frappe'; },
+  };
+})();
+
+</script>
+  <style>
+:root {
+  --base: #eff1f5;
+  --ink: #4c4f69;
+  --surface: #ccd0da;
+  --ground: var(--base);
+  --ptr-rt1: #0e7490;
+  --ptr-rt2: #7c3aed;
+  --ptr-shared: #0f766e;
+  --sans: "Microsoft YaHei UI", "PingFang SC", "Noto Sans CJK SC", sans-serif;
+  --mono: Consolas, "SFMono-Regular", "Microsoft YaHei", monospace;
+}
+:root[data-theme="frappe"] {
+  --ptr-rt1: var(--sapphire);
+  --ptr-rt2: var(--mauve);
+  --ptr-shared: var(--teal);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; }
+body { background: var(--ground); color: var(--ink); font: 14px/1.45 var(--sans); }
+button, a, input, select, textarea { color: inherit; }
+a { text-decoration: none; }
+button, input, select, textarea { font: inherit; }
+button, select { border: 0; border-radius: 0; background: transparent; }
+button, select, a[href] { cursor: pointer; }
+option { background: var(--mantle); color: var(--ink); }
+button:disabled { color: var(--quiet); cursor: default; }
+a:hover, button:not(:disabled):hover, select:hover { color: var(--sapphire-ink); }
+a:hover, button:not(:disabled):hover { text-decoration: underline; text-underline-offset: 4px; }
+:focus-visible { outline: 1px solid var(--blue); outline-offset: 3px; }
+body[data-module] #app {
+  position: relative;
+  display: grid;
+  grid-template-rows: 44px 26px minmax(0,1fr) 34px 46px;
+  height: 100vh;
+  height: 100dvh;
+}
+body[data-module]:not([data-embed="true"]) #app {
+  grid-template-columns: minmax(0,1fr) clamp(248px,22vw,300px);
+}
+body[data-module="01-build"][data-embed="false"] #app {
+  grid-template-rows: 44px minmax(0,1fr) 34px 46px;
+}
+.top {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-inline: clamp(12px,4vw,60px);
+  border-bottom: 1px solid var(--surface);
+  white-space: nowrap;
+  z-index: 2;
+}
+.title, .actions, .views, .embed-bar, .comparison, .zoom, .outer-picker { display: flex; align-items: center; }
+.title { gap: 13px; min-width: 0; }
+.title h1, .embed-bar h1 { margin: 0; font-size: 14px; font-weight: 600; }
+.title h1 { overflow: hidden; text-overflow: ellipsis; }
+.back { color: var(--blue-ink); font: 20px/1 var(--mono); }
+.actions { gap: clamp(8px,1.4vw,24px); color: var(--muted-ink); font-size: 12px; }
+.actions button, .actions select, .views button { padding: 4px 1px; }
+.actions select { max-width: 148px; }
+.views { gap: 11px; }
+.views button[aria-pressed="true"] { color: var(--blue-ink); }
+.legend {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: safe center;
+  gap: 16px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-inline: 12px;
+  white-space: nowrap;
+  color: var(--muted-ink);
+  font-size: 11px;
+}
+.legend-item { display: inline-flex; align-items: center; flex: none; gap: 5px; }
+.legend-swatch { flex: none; }
+.legend-swatch[data-kind="dot"] { width: 8px; height: 8px; border-radius: 50%; background: var(--swatch); }
+.legend-swatch[data-kind="solid"],
+.legend-swatch[data-kind="dashed"] { width: 14px; border-top: 2px solid var(--swatch); }
+.legend-swatch[data-kind="dashed"] { border-top-style: dashed; }
+.stage { position: relative; width: min(89%,1450px); min-width: 0; min-height: 0; margin-inline: auto; }
+body[data-embed="false"] .stage { width: min(96%,1320px); }
+.diagram { display: block; width: 100%; height: 100%; }
+#persistent { touch-action: none; cursor: grab; }
+#persistent:active { cursor: grabbing; }
+.formula {
+  align-self: center;
+  justify-self: center;
+  display: block;
+  max-width: calc(100% - 28px);
+  white-space: nowrap;
+  overflow: auto hidden;
+  scrollbar-width: none;
+  color: var(--sapphire-ink);
+  font: 14px/1.5 var(--mono);
+}
+.transport {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: min(740px,calc(100% - 32px));
+  margin-inline: auto;
+  font-family: var(--mono);
+  color: var(--muted-ink);
+}
+.transport button { width: 27px; flex: 0 0 27px; height: 33px; font-size: 18px; line-height: 1; }
+.transport #play { color: var(--blue-ink); font-size: 13px; }
+.transport #step-count { white-space: nowrap; font-size: 12px; font-variant-numeric: tabular-nums; }
+.transport select { font-size: 12px; padding: 4px 0; }
+#progress {
+  appearance: none;
+  flex: 1;
+  min-width: 18px;
+  height: 22px;
+  margin: 0 8px 0 4px;
+  background: transparent;
+  cursor: pointer;
+}
+#progress::-webkit-slider-runnable-track { background: var(--edge); height: 2px; }
+#progress::-moz-range-track { background: var(--edge); height: 2px; }
+#progress::-webkit-slider-thumb { appearance: none; width: 8px; height: 8px; border-radius: 50%; background: var(--blue); margin-top: -3px; }
+#progress::-moz-range-thumb { width: 8px; height: 8px; border: 0; border-radius: 50%; background: var(--blue); }
+.comparison, .zoom, .outer-picker {
+  position: absolute;
+  bottom: 3px;
+  color: var(--muted-ink);
+  font: 11px/1.4 var(--mono);
+}
+.comparison { left: 0; gap: 5px; }
+.zoom, .outer-picker { right: 0; gap: 10px; }
+.comparison select, .outer-picker select { padding: 3px 0; }
+#diff { color: var(--teal-ink); white-space: nowrap; }
+.zoom button { padding: 4px; font-size: 14px; }
+.console {
+  grid-area: 2 / 2 / -1 / 3;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  gap: 14px;
+  padding: 16px 18px;
+  border-left: 1px solid var(--surface);
+  background: var(--mantle);
+}
+.console form {
+  display: grid;
+  gap: 8px;
+  min-height: 0;
+  overflow-y: auto;
+  flex: 0 1 auto;
+}
+.console label, .console-io h2 { font-size: 12px; color: var(--muted-ink); }
+.console input, .console textarea {
+  display: block;
+  min-width: 0;
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid var(--edge);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  padding: 6px 0;
+  font: 13px/1.5 var(--mono);
+}
+.console input:focus-visible, .console textarea:focus-visible, .console button:focus-visible { outline-offset: -1px; }
+.console :is(input,textarea)[aria-invalid="true"] { border-bottom-color: var(--red); }
+.console textarea { resize: vertical; }
+.console small { font: 11px/1.5 var(--mono); color: var(--muted-ink); overflow-wrap: anywhere; }
+.operation-tools { display: grid; gap: 8px; }
+.quick { display: flex; gap: 8px; flex-wrap: wrap; }
+.quick button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+  background: var(--base);
+  color: var(--ink);
+  font: 12px/1.3 var(--sans);
+  transition: border-color .15s ease, color .15s ease, background-color .15s ease;
+}
+.quick button:hover {
+  border-color: var(--blue);
+  color: color-mix(in srgb,var(--blue-ink) 85%,var(--ink));
+  background: color-mix(in srgb,var(--blue) 8%,var(--base));
+  text-decoration: none;
+}
+.quick button:active { color: var(--ink); background: color-mix(in srgb,var(--ink) 9%,var(--base)); }
+#status { min-width: 0; color: var(--red-ink); font-size: 12px; overflow-wrap: anywhere; }
+#status:empty { display: none; }
+.console-io {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 7px;
+  min-height: 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--surface);
+}
+.console-io h2 { margin: 0; font-weight: 500; }
+.output-list { min-height: 0; overflow-y: auto; font: 12px/1.6 var(--mono); }
+#output-empty { color: var(--quiet); }
+.output-row {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  gap: 8px;
+  width: 100%;
+  padding: 4px 3px 4px 7px;
+  border-left: 2px solid transparent;
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+.output-row[aria-current="step"] { color: var(--green-ink); border-left-color: var(--green); }
+body[data-embed="true"] #app {
+  grid-template-columns: minmax(0,1fr);
+  grid-template-rows: minmax(0,1fr) 24px 32px 46px;
+}
+body[data-module="01-build"][data-embed="true"] #app {
+  grid-template-rows: minmax(0,1fr) 32px 46px;
+}
+.embed-bar {
+  position: absolute;
+  z-index: 3;
+  top: 13px;
+  right: 20px;
+  gap: 12px;
+  color: var(--muted-ink);
+  font-size: 11px;
+  background: color-mix(in srgb,var(--ground) 88%,transparent);
+  padding: 3px 0 3px 7px;
+}
+.embed-bar h1 { font-size: 11px; font-weight: 500; }
+.embed-bar a { color: var(--blue-ink); }
+body[data-embed="true"] .stage { width: 97%; }
+.stage > .views { position: absolute; left: 0; top: 13px; color: var(--muted-ink); font-size: 11px; }
+
+#theme-control { flex: 0 0 auto; }
+.theme-toggle {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 32px;
+  padding: 0;
+  color: var(--blue-ink);
+}
+.theme-toggle:hover { color: var(--sapphire-ink); }
+.theme-toggle svg { display: block; }
+.theme-toggle svg > * {
+  transform-origin: 12px 12px;
+  transition: opacity .18s ease, transform .22s ease;
+}
+.theme-toggle .sun-icon { opacity: 0; transform: rotate(-32deg) scale(.76); }
+[data-theme="frappe"] .theme-toggle .sun-icon { opacity: 1; transform: none; }
+[data-theme="frappe"] .theme-toggle .moon-icon { opacity: 0; transform: rotate(27deg) scale(.78); }
+.embed-bar .theme-toggle { width: 25px; height: 25px; }
+.embed-bar .theme-toggle svg { width: 17px; height: 17px; }
+.portal {
+  max-width: 944px;
+  padding: 12px 28px 18px;
+  margin-inline: auto;
+}
+.portal > #theme-control {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 8px;
+}
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 16px;
+}
+.gallery-card {
+  display: block;
+  border: 1px solid var(--surface);
+  border-radius: 3px;
+  overflow: hidden;
+  background: var(--mantle);
+  transition: border-color .18s ease;
+}
+.gallery-card[href]:hover { color: var(--ink); border-color: var(--blue); text-decoration: none; }
+.gallery-card img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+  background: #eff1f5;
+}
+.card-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-top: 1px solid var(--surface);
+  font-size: 14px;
+  font-weight: 600;
+}
+.card-arrow {
+  color: var(--blue-ink);
+  font: 19px/1 var(--mono);
+  transition: transform .18s ease;
+}
+.gallery-card:hover .card-arrow { transform: translateX(3px); }
+@media (prefers-reduced-motion: reduce) {
+  .theme-toggle svg > *, .card-arrow, .gallery-card, .quick button { transition: none; }
+}
+@media (max-width: 790px) {
+  .gallery { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (max-width: 760px) {
+  body[data-module]:not([data-embed="true"]) #app {
+    grid-template-columns: minmax(0,1fr);
+    grid-template-rows: var(--top-height,44px) 22px minmax(min(210px,32dvh),1fr) 28px 40px minmax(130px,34%);
+  }
+  body[data-module="01-build"][data-embed="false"] #app {
+    grid-template-rows: var(--top-height,44px) minmax(min(210px,32dvh),1fr) 28px 40px minmax(130px,34%);
+  }
+  .top { padding-inline: 12px; }
+  .actions { gap: 9px; }
+  .legend { gap: 8px; }
+  .console {
+    grid-area: -2 / 1;
+    gap: 8px;
+    padding: 8px 12px;
+    border-left: 0;
+    border-top: 1px solid var(--surface);
+    overflow-y: auto;
+  }
+  .console form {
+    flex: none;
+    overflow: visible;
+    grid-template-columns: max-content minmax(0,1fr);
+    align-items: center;
+    gap: 4px 9px;
+  }
+  .console form > :not(label[for="initial"],#initial) { grid-column: 1 / -1; }
+  .console textarea { height: 56px; }
+  .operation-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 3px 12px;
+  }
+  .console-io { flex: none; gap: 3px; padding-top: 5px; }
+}
+@media (max-width: 525px) {
+  body[data-module]:not([data-embed="true"]) #app { --top-height: 74px; }
+  .top { align-content: center; flex-wrap: wrap; gap: 2px 8px; }
+  .title, .actions { height: 32px; }
+  .title { width: 100%; }
+  .actions { width: 100%; justify-content: space-between; gap: 5px; }
+  .actions select { max-width: 98px; }
+  .views { gap: 7px; }
+  .formula { font-size: 11px; }
+  .transport { gap: 4px; }
+  .comparison { font-size: 10px; }
+  .gallery { grid-template-columns: minmax(0,1fr); gap: 15px; }
+}
+
+</style>
+</head>
+<body data-module="01-build">
+  <div id="app"></div>
+  <noscript>请启用 JavaScript 以使用交互演示。</noscript>
+  <script>
+/* Deterministic algorithm traces for the Canvas visualizer. */
+(() => {
+  'use strict';
+
+  const modules = {};
+  function lesson(id, title, summary, inputLabel, format, presets) {
+    modules[id] = { title, summary, inputLabel, format, presets: presets.map(([name, input, ops = '']) => ({name, input, ops})) };
+  }
+  const array = '初始数组';
+  const domain = '值域上限 V';
+  lesson('01-build', '线段树建树', '沿 DFS 下潜分割区间，回溯时由 pushup 合并区间和。', array, '', [
+    ['五个叶子', '1 2 3 4 5'], ['两个元素', '7 -3'], ['八叶满树', '2 7 1 8 2 8 1 8'],
+  ]);
+  lesson('02-point-ops', '单点查询/修改', '沿唯一分支抵达叶子，修改后逐层重算祖先。', array, 'Q pos / ADD pos x', [
+    ['查询再更新', '1 2 3 4 5', 'Q 3\nADD 2 4\nQ 2'], ['最右叶与负增量', '4 0 -3 8', 'ADD 4 -10\nQ 4'], ['反复修改同一点', '6 5 4 3 2 1', 'ADD 1 3\nADD 1 -9\nQ 1'],
+  ]);
+  lesson('03-range-query', '区间查询', '追踪完全覆盖、部分相交与剪枝，数一数每层访问了几个节点。', array, 'Q L R', [
+    ['跨过分界线', '1 2 3 4 5 6 7 8', 'Q 2 7'], ['根节点直接命中', '2 7 1 8 2', 'Q 1 5\nQ 3 3'], ['两侧继续分解', '1 1 2 3 5 8 13 21 34 55', 'Q 2 9\nQ 4 8'],
+  ]);
+  lesson('04-lazy-range', '区间修改', '完整区间先记账，需要读写子区间时再 pushdown。', array, 'RANGE L R x / Q L R / ADD pos x', [
+    ['先挂起再下传', '1 2 3 4 5 6 7 8', 'RANGE 1 8 3\nQ 2 5'], ['抵消两次增量', '4 1 7 2', 'RANGE 1 4 5\nRANGE 1 4 -5\nQ 2 3'], ['单点触发下传', '0 0 0 0 0 0', 'RANGE 1 3 4\nADD 2 -2\nQ 1 3'],
+  ]);
+  lesson('05-dynamic-sparse', '动态开点', '只在修改路径上分配节点，查询空指针直接返回 0。', domain, 'ADD pos x / Q L R', [
+    ['两条分支与空指针', '16', 'ADD 3 5\nADD 13 7\nQ 5 15'], ['只查询空树', '64', 'Q 11 20\nADD 64 2\nQ 63 63'], ['十亿值域', '1000000000', 'ADD 999999999 6\nADD 1000000000 -2\nQ 999999999 1000000000'],
+  ]);
+  lesson('06-persistent-3d', '主席树（可持久化线段树）', '每个版本复制一条新链，跨层虚线指向复用的旧节点。', domain, 'ADD pos x / Q l r L R', [
+    ['四次插入', '4', 'ADD 2 3\nADD 4 5\nADD 1 2\nADD 2 4\nQ 2 4 1 2'], ['八点与左右复用', '8', 'ADD 7 3\nADD 2 5\nADD 8 2\nQ 1 3 5 8'], ['同一叶的历史', '4', 'ADD 2 7\nADD 2 -3\nADD 2 2\nQ 2 3 2 2'],
+  ]);
+  lesson('07-permanent-tag', '标记永久化', '标记保留在原节点，用查询路径或交集长度计算贡献。', '模式与长度', 'RANGE L R x / QPOS pos / Q L R', [
+    ['基础 · 路径累加', 'basic 4', 'RANGE 1 4 3\nRANGE 1 2 2\nQPOS 2'], ['满血 · 区间交集', 'full 8', 'RANGE 2 7 4\nRANGE 1 8 3\nQ 3 6'], ['满血 · 单点退化', 'full 4', 'RANGE 2 4 5\nRANGE 3 3 -2\nQPOS 3\nQ 2 4'],
+  ]);
+  lesson('08-tree-of-trees', '树套树', '在外层分解行区间，用内层 val 树与 tag 树处理列区间。', '网格尺寸', 'RECT x1 x2 y1 y2 x / QRECT x1 x2 y1 y2', [
+    ['两个矩形相交', '4x4', 'RECT 1 4 1 2 2\nRECT 2 3 2 4 3\nQRECT 2 4 2 3'], ['全图挂标记', '4x4', 'RECT 1 4 1 4 2\nQRECT 2 3 2 3'], ['相邻行与负增量', '4x4', 'RECT 1 2 1 3 5\nRECT 3 4 2 4 -3\nQRECT 1 4 1 4'],
+  ]);
+  lesson('09-lichao', '李超线段树', '中点胜者留在节点，另一条直线只到可能反超的半区间。', domain, 'INS L R k b / Q x', [
+    ['交叉与交换', '8', 'INS 1 8 1 0\nINS 1 8 -1 10\nQ 7'], ['局部线段', '10', 'INS 1 10 0 2\nINS 3 8 2 -3\nQ 2\nQ 6'], ['平行线与空查询', '8', 'Q 3\nINS 1 8 2 1\nINS 1 8 2 3\nQ 8'],
+  ]);
+
+  const clone = value => JSON.parse(JSON.stringify(value));
+  const split = text => text.trim().split(/[\s,，]+/).filter(Boolean);
+  const midpoint = (l, r) => l + Math.floor((r - l) / 2);
+  const overlap = (l, r, ql, qr) => Math.max(0, Math.min(r, qr) - Math.max(l, ql) + 1);
+  const covered = (node, l, r) => l <= node.l && node.r <= r;
+  const interval = ({l, r}) => `[${l}, ${r}]`;
+  const sum = values => values.reduce((a, b) => a + b, 0);
+  const lineValue = (line, x) => line.k * x + line.b;
+  function wins(line, other, x) {
+    const delta = lineValue(line,x)-lineValue(other,x);
+    return delta > 0 || (delta === 0 && line.id < other.id);
+  }
+  const jump = { build: '01-build', point: '02-point-ops', lazy: '04-lazy-range', sparse: '05-dynamic-sparse', persistent: '06-persistent-3d', permanent: '07-permanent-tag', outer: '08-tree-of-trees', lichao: '09-lichao' };
+
+  function checked(value, min, max, label) {
+    if (!/^[+-]?\d+$/.test(value) || Number(value) < min || Number(value) > max)
+      throw Error(`${label}请输入 ${min} 到 ${max} 之间的整数。`);
+    return Number(value);
+  }
+
+  function parse(id, input, raw) {
+    const config = modules[id];
+    if (!config) throw Error('未知的可视化模块。');
+    let values, mode, domain;
+    if (config.inputLabel === array) {
+      values = split(input).map(v => checked(v, -1000000, 1000000, '数组元素：'));
+      if (values.length < 2 || values.length > 12) throw Error('请输入 2 到 12 个数组元素，可用空格或逗号分隔。');
+      domain = values.length;
+    } else if (id === jump.permanent) {
+      const match = /^(basic|full)\s+([48])$/i.exec(input.trim());
+      if (!match) throw Error('请输入 basic 4、basic 8、full 4 或 full 8。');
+      mode = match[1].toLowerCase();
+      domain = Number(match[2]);
+    } else if (id === jump.outer) {
+      if (!/^4\s*[x×]\s*4$/i.test(input.trim())) throw Error('网格尺寸请输入 4x4。');
+      domain = 4;
+    } else {
+      domain = checked(input.trim(), id === jump.persistent ? 4 : 2, id === jump.sparse ? 1000000000 : id === jump.lichao ? 64 : 8, '值域：');
+      if (id === jump.persistent && domain !== 4 && domain !== 8) throw Error('主席树值域上限请输入 4 或 8。');
+    }
+    const forms = Object.fromEntries(config.format.split(' / ').map(item => {
+      const [name,...args] = item.split(' ');
+      return [name,args];
+    }));
+    const rows = config.format ? raw.split(/\r?\n/).map((row,i) => [row.trim(), i+1]).filter(([row]) => row) : [];
+    if (config.format && !rows.length) throw Error('请输入至少一条操作。');
+    if (rows.length > 24) throw Error('一次最多演示 24 条操作。');
+    let versions = 0;
+    const ops = rows.map(([row, index]) => {
+      const [word, ...fields] = split(row);
+      const name = word.toUpperCase();
+      const form = forms[name];
+      const error = message => Error(`第 ${index} 行：${message}`);
+      if (!form || fields.length !== form.length) throw error(`可用命令 ${config.format}。`);
+      const args = fields.map((field, i) => {
+        const arg = form[i];
+        const isValue = ['x','k','b'].includes(arg) && !(name === 'Q' && id === jump.lichao);
+        if (isValue) return checked(field, -1000000, 1000000, `第 ${index} 行 ${arg}：`);
+        return checked(field, 1, ['l','r'].includes(arg) ? versions : domain, `第 ${index} 行 ${arg}：`);
+      });
+      if (name === 'ADD' && id === jump.persistent) versions++;
+      if (name === 'Q' && id === jump.persistent && (args[0] > args[1] || args[2] > args[3])) throw error('需满足 l ≤ r 且 L ≤ R。');
+      if (['RECT','QRECT'].includes(name) && (args[0] > args[1] || args[2] > args[3])) throw error('需满足 x1 ≤ x2 且 y1 ≤ y2。');
+      if (form[0] === 'L' && args[0] > args[1]) throw error('区间左端点不能大于右端点。');
+      if (name === 'Q' && mode === 'basic') throw error('基础模式的单点查询使用 QPOS pos。区间查询请选择 full 模式。');
+      return {name, args, text: [name, ...args].join(' ')};
+    });
+    return { values, mode, domain, ops };
+  }
+
+  function tree(l, r, h = 1, depth = 0) {
+    const node = {l, r, h, depth, sum: 0, tag: 0, val: 0};
+    if (l < r) {
+      const mid = midpoint(l,r);
+      node.left = tree(l,mid,h*2,depth+1);
+      node.right = tree(mid+1,r,h*2+1,depth+1);
+    }
+    return node;
+  }
+  function children(node) { return [node.left, node.right].filter(Boolean); }
+  function flatten(root) { return root ? [root, ...children(root).flatMap(flatten)] : []; }
+  function nodes(root) {
+    return flatten(root).map(({left,right,...node}) => ({...node, leftId: left?.id, rightId: right?.id}));
+  }
+  function fill(node, values) {
+    node.sum = node.l === node.r ? values[node.l-1] : sum(children(node).map(child => fill(child,values)));
+    return node.sum;
+  }
+  function mark(marks, node, tone) { marks[node.h] = tone; }
+  function recorder(domain, mode) {
+    const steps = [];
+    let op = '';
+    return {
+      steps,
+      operation(value) { op = value.text; },
+      add(title, detail, state = {}) { steps.push(clone({title,detail,domain,mode,op,...state})); },
+      snapshot(state) { steps.push({domain,mode,op,...state}); },
+    };
+  }
+
+  function build(config, out) {
+    const {values,domain} = config;
+    const root = {l:1,r:domain,h:1,depth:0,sum:null};
+    function visit(node) {
+      const {l,r,h,depth} = node;
+      const emit = (title, detail, tone, extra) => out.add(title, detail, {nodes:nodes(root),values,marks:{[h]:tone},focus:h,...extra});
+      if (l === r) {
+        node.sum = values[l-1];
+        emit('叶子赋值', `a[${l}] = ${node.sum}，写入节点 id = ${h}。`, 'green');
+        return;
+      }
+      const mid = midpoint(l,r);
+      node.left = {l,r:mid,h:h*2,depth:depth+1,sum:null};
+      node.right = {l:mid+1,r,h:h*2+1,depth:depth+1,sum:null};
+      emit('二分区间', `id = ${h}，mid = ${mid}。左儿子 id << 1 = ${h*2}，右儿子 id << 1 | 1 = ${h*2+1}。`, 'blue', {split:[h*2,h*2+1]});
+      visit(node.left);
+      visit(node.right);
+      node.sum = node.left.sum + node.right.sum;
+      emit('回溯 pushup', `v[${h}] = v[${h*2}] + v[${h*2+1}] = ${node.left.sum} + ${node.right.sum} = ${node.sum}。`, 'green', {split:[h*2,h*2+1], formula:`${node.left.sum} + ${node.right.sum} = ${node.sum}`, ...(h === 1 ? {result:node.sum} : {})});
+    }
+    visit(root);
+  }
+
+  function dense(id, config, out) {
+    const {values,domain,ops} = config;
+    const root = tree(1,domain);
+    fill(root,values);
+    const lazy = id === jump.lazy;
+    out.add('初始区间和', '每个节点存储自己的区间和。选择下一步执行第一条命令。', {nodes:nodes(root)});
+    for (const op of ops) {
+      out.operation(op);
+      const [a,b,c] = op.args;
+      const isQuery = op.name === 'Q';
+      const isPoint = op.name === 'ADD' || (isQuery && id === jump.point);
+      const l = a, r = isPoint ? a : b;
+      const delta = isQuery ? 0 : isPoint ? b : c;
+      const marks = {}, visits = [], terms = [];
+      const emit = (title,detail,node,extra = {}) => out.add(title,detail,{nodes:nodes(root),marks,visits,terms,range:[l,r],focus:node?.h,...extra});
+      function increase(node, amount) {
+        node.sum += amount * (node.r-node.l+1);
+        if (lazy && node.l < node.r) node.tag += amount;
+      }
+      function visit(node) {
+        const {l:lo,r:hi,depth} = node;
+        visits[depth] = (visits[depth] || 0) + 1;
+        if (covered(node,l,r)) {
+          mark(marks,node,'green');
+          if (isQuery) {
+            terms.push(node.sum);
+            emit(isPoint ? '读取叶子' : '完全覆盖 · 直接返回', `${interval(node)} 的区间和为 ${node.sum}。`, node);
+          } else {
+            const old = node.sum;
+            increase(node,delta);
+            emit(node.l === node.r ? '更新叶子' : '完全覆盖 · 记下懒标记', `val = ${old} + ${delta} × ${hi-lo+1} = ${node.sum}${node.tag ? `，lazy = ${node.tag}` : ''}。`, node);
+          }
+          return node.sum;
+        }
+        mark(marks,node,'blue');
+        const mid = midpoint(lo,hi);
+        emit(isPoint ? '沿唯一分支下潜' : '部分相交 · 继续递归', `mid = ${mid}，${isPoint ? `位置 ${l} 位于${l <= mid ? '左' : '右'}子区间` : '只进入与查询或修改有交集的子区间'}。`, node);
+        if (node.tag) {
+          const tag = node.tag;
+          children(node).forEach(child => { increase(child,tag); mark(marks,child,'amber'); });
+          node.tag = 0;
+          emit('pushdown · 父标记归零', `给两个儿子下传 ${tag}，分别按区间长度更新 val，随后令父节点 lazy = 0。`, node, {split:children(node).map(child => child.h)});
+        }
+        let subtotal = 0;
+        for (const child of children(node)) {
+          if (overlap(child.l,child.r,l,r)) subtotal += visit(child);
+          else mark(marks,child,'muted');
+        }
+        if (!isQuery) {
+          node.sum = node.left.sum + node.right.sum;
+          mark(marks,node,'green');
+          emit('回溯 pushup', `v[${node.h}] = ${node.left.sum} + ${node.right.sum} = ${node.sum}。`, node, {formula:`${node.left.sum} + ${node.right.sum} = ${node.sum}`});
+        }
+        return subtotal;
+      }
+      const result = visit(root);
+      const formula = isQuery ? `${terms.join(' + ')} = ${result}` : `v[1] = ${root.sum}`;
+      emit(isQuery ? '得到查询结果' : '修改完成',formula,root,{formula,result:isQuery ? result : root.sum});
+    }
+  }
+
+  function sparse({domain,ops}, out) {
+    let root;
+    let allocated = 0;
+    out.add('空树 · rt = 0', `值域 [1, ${domain}]。节点池尚未分配任何节点。`, {nodes:[]});
+    for (const op of ops) {
+      out.operation(op);
+      const [a,b] = op.args;
+      const query = op.name === 'Q';
+      const marks = {};
+      const emit = (title, detail, node, extra) => out.add(title,detail,{nodes:nodes(root),marks,focus:node?.h,allocated,range:[a,query ? b : a],...extra});
+      function update(old,l,r,h,depth,attach) {
+        const node = old || {l,r,h,depth,sum:0,id:++allocated};
+        attach(node);
+        mark(marks,node,'blue');
+        emit(old ? '复用已分配节点' : '沿修改路径开点', `id = ${node.id}，区间 ${interval(node)}，tot = ${allocated}。`, node);
+        if (l === r) node.sum += b;
+        else {
+          const mid = midpoint(l,r);
+          if (a <= mid) update(node.left,l,mid,h*2,depth+1,child => { node.left = child; });
+          else update(node.right,mid+1,r,h*2+1,depth+1,child => { node.right = child; });
+          node.sum = (node.left?.sum || 0) + (node.right?.sum || 0);
+        }
+        mark(marks,node,'green');
+        emit(l === r ? '写入叶子' : '回溯更新区间和', `节点 ${node.id} 的 v = ${node.sum}。`, node);
+      }
+      function read(node,l,r,parent) {
+        if (!node) {
+          emit('空节点直接返回 0，不开点', `指针为 0，区间 [${l}, ${r}]，tot 保持 ${allocated}。`, parent, {missing:[l,r]});
+          return 0;
+        }
+        mark(marks,node,covered(node,a,b) ? 'green' : 'blue');
+        emit(covered(node,a,b) ? '完全覆盖' : '继续查询子区间', `访问节点 ${node.id} 的区间 ${interval(node)}。`, node);
+        if (covered(node,a,b)) return node.sum;
+        const mid = midpoint(l,r);
+        return (a <= mid ? read(node.left,l,mid,node) : 0) + (b > mid ? read(node.right,mid+1,r,node) : 0);
+      }
+      if (query) {
+        const result = read(root,1,domain);
+        emit('查询完成', `区间 [${a}, ${b}] 的和为 ${result}，节点池大小仍是 ${allocated}。`, root, {result});
+      } else {
+        update(root,1,domain,1,0,node => { root = node; });
+        emit('修改完成', `根节点的区间和为 ${root.sum}，共分配 ${allocated} 个节点。`, root, {result:root.sum});
+      }
+    }
+  }
+
+  function difference(node, l, r) {
+    if (!overlap(node.l,node.r,l,r)) return 0;
+    if (covered(node,l,r)) return node.sum;
+    return children(node).reduce((total,child) => total + difference(child,l,r),0);
+  }
+
+  function persistent({domain,ops}, out) {
+    const base = tree(1,domain);
+    flatten(base).forEach(node => { node.version = 0; });
+    const roots = [base];
+    let allocated = 0;
+    const size = flatten(base).length;
+    const ref = node => ({v:node.version,h:node.h});
+    const emit = (event,pair,formula,oldNode,newNode,extra) => out.snapshot({
+      event,pair,formula,roots:[...roots],allocated,fullCopy:(roots.length-1)*size,
+      rt1:oldNode ? ref(oldNode) : null,rt2:newNode ? ref(newNode) : null,...extra,
+    });
+    emit('base',[0,0],'rt[0] = 0');
+    for (const op of ops) {
+      out.operation(op);
+      if (op.name === 'ADD') {
+        const [pos,delta] = op.args;
+        const version = roots.length;
+        const pair = [version-1,version];
+        const previous = roots.at(-1);
+        function copyNode(old) {
+          allocated++;
+          const {left,right,...node} = old;
+          return {...node,version};
+        }
+        // Every edit replaces the active path, so earlier frames retain their exact graph.
+        function descend(old,path,read,write) {
+          let current = read();
+          if (!old.left) {
+            const value = current.sum + delta;
+            write({...current,sum:value});
+            emit('leaf',pair,`a[${pos}] = ${current.sum} + (${delta}) = ${value}`,old,current,{pulseNode:ref(current)});
+            return;
+          }
+          const side = pos <= old.left.r ? 'left' : 'right';
+          const other = side === 'left' ? 'right' : 'left';
+          const shared = old[other];
+          const from = ref(current);
+          current = {...current,[other]:shared};
+          write(current);
+          emit('reuse',pair,`${other === 'left' ? 'ls' : 'rs'}[${path}] → rt[${shared.version}]${interval(shared)}`,old,current,{
+            newEdge:{from,to:ref(shared),shared:true},
+          });
+          const child = copyNode(old[side]);
+          write({...current,[side]:child});
+          emit('link',pair,`rt[${version}]${interval(current)} → ${interval(child)}`,old[side],child,{
+            newNode:ref(child),newEdge:{from,to:ref(child),shared:false},
+          });
+          descend(old[side],child.h,() => read()[side],node => write({...read(),[side]:node}));
+          current = read();
+          const {left,right} = current;
+          const value = left.sum + right.sum;
+          write({...current,sum:value});
+          emit('pushup',pair,`v${interval(current)} = ${left.sum} + ${right.sum} = ${value}`,old,current,{
+            pulseNode:from,pushup:[ref(left),ref(right)],result:path === 1 ? value : undefined,
+          });
+        }
+        const root = copyNode(previous);
+        roots.push(root);
+        emit('root',pair,`rt[${version}] ← rt[${version-1}]`,previous,root,{newNode:ref(root)});
+        descend(previous,1,() => roots[version],node => { roots[version] = node; });
+      } else {
+        const [l,r,L,R] = op.args;
+        const pair = [l-1,r];
+        const oldRoot = roots[l-1], newRoot = roots[r];
+        const range = [L,R], hits = [];
+        const report = (event,formula,n1,n2,extra) => emit(event,pair,formula,n1,n2,{range,hits:[...hits],...extra});
+        function walkQuery(n1,n2) {
+          if (n1.version === n2.version && n1.h === n2.h) {
+            report('query-same',`${interval(n1)} · rt1 = rt2 → 0`,n1,n2);
+            return 0;
+          }
+          if (covered(n2,L,R)) {
+            const diff = n2.sum-n1.sum;
+            hits.push(ref(n2),ref(n1));
+            report('query-hit',`${interval(n2)} · v[rt2] − v[rt1] = ${n2.sum} − ${n1.sum} = ${diff}`,n1,n2);
+            return diff;
+          }
+          report('query-visit',`${interval(n2)} · rt1=${n1.sum}, rt2=${n2.sum}`,n1,n2);
+          const mid = n2.left.r;
+          return (L <= mid ? walkQuery(n1.left,n2.left) : 0)+(R > mid ? walkQuery(n1.right,n2.right) : 0);
+        }
+        const result = walkQuery(oldRoot,newRoot);
+        const newer = difference(newRoot,L,R), older = difference(oldRoot,L,R);
+        report('query',`rt[${r}] − rt[${l-1}] = ${newer} − ${older} = ${result}`,oldRoot,newRoot,{result});
+      }
+    }
+  }
+
+  function tagAdd(node,l,r,delta,watch) {
+    const len = overlap(node.l,node.r,l,r);
+    if (!len) return;
+    node.val += len*delta;
+    if (covered(node,l,r)) node.tag += delta;
+    if (watch) watch(node,len,covered(node,l,r));
+    if (!covered(node,l,r)) children(node).forEach(child => tagAdd(child,l,r,delta,watch));
+  }
+
+  function tagRead(node,l,r,watch,basic = false) {
+    const len = overlap(node.l,node.r,l,r);
+    if (!len) return 0;
+    const full = covered(node,l,r);
+    if (watch) watch(node,len,full);
+    if (full) return basic ? node.tag : node.val;
+    return len*node.tag + children(node).reduce((total,child) => total+tagRead(child,l,r,watch,basic),0);
+  }
+
+  function permanent({domain,mode,ops},out) {
+    const root = tree(1,domain);
+    const basic = mode === 'basic';
+    out.add(basic ? '基础版 · 永久标记' : '满血版 · val 与 tag', basic ? '完整覆盖时保存增量，单点查询沿根到叶累加。' : 'val 记录节点总和，tag 记录完整覆盖的增量。', {nodes:nodes(root)});
+    for (const op of ops) {
+      out.operation(op);
+      const [l,b,delta] = op.args;
+      const r = op.name === 'QPOS' ? l : b;
+      const marks = {};
+      let total = 0;
+      const emit = (title,detail,node,len,extra) => out.add(title,detail,{nodes:nodes(root),marks,focus:node?.h,range:[l,r],overlap:node ? [Math.max(node.l,l),Math.min(node.r,r)] : null,len,...extra});
+      const update = (node,len,full) => {
+        mark(marks,node,full ? 'amber' : 'blue');
+        emit(full ? '永久保存 tag' : '继续分解局部覆盖', full ? `${basic ? '' : `val[${node.h}] 加 ${len} × ${delta}，`}tag[${node.h}] 加 ${delta}，标记停留在 ${interval(node)}。` : basic ? `将 ${interval(node)} 分给有交集的孩子。` : `val[${node.h}] 加 ${len} × ${delta}，局部更新继续分解。`,node,len,{formula:basic ? undefined : `len = min(${node.r}, ${r}) − max(${node.l}, ${l}) + 1 = ${len}`});
+      };
+      function basicAdd(node) {
+        const len = overlap(node.l,node.r,l,r);
+        if (!len) return;
+        const full = covered(node,l,r);
+        if (full) node.tag += delta;
+        update(node,len,full);
+        if (!full) children(node).forEach(basicAdd);
+      }
+      if (op.name === 'RANGE') {
+        if (basic) basicAdd(root);
+        else tagAdd(root,l,r,delta,update);
+        emit('修改完成', '标记保留在当时完整覆盖的节点。',null,null);
+      } else {
+        const terms = [];
+        const result = tagRead(root,l,r,(node,len,full) => {
+          const term = full && !basic ? node.val : node.tag*len;
+          total += term;
+          terms.push(term);
+          mark(marks,node,full ? 'green' : 'blue');
+          emit(basic ? '沿路径累加 tag' : '计算交集长度与贡献', basic ? `经过 ${interval(node)}，累加 tag = ${node.tag}，当前和为 ${total}。` : `${full ? '完整覆盖，返回 val' : 'len × tag'} = ${term}，累计 ${total}。`,node,len,{terms,formula:basic ? `${terms.join(' + ')} = ${total}` : `len = min(${node.r}, ${r}) − max(${node.l}, ${l}) + 1 = ${len}`});
+        },basic);
+        emit('查询完成', `区间 [${l}, ${r}] 的和为 ${result}。`,null,null,{result,formula:`${terms.join(' + ')} = ${result}`});
+      }
+    }
+  }
+
+  function treeOfTrees({domain,ops},out) {
+    const outer = tree(1,domain);
+    const internal = Object.fromEntries(flatten(outer).map(node => [node.h,{val:tree(1,domain),tag:tree(1,domain)}]));
+    let grid = Array.from({length:domain},() => Array(domain).fill(0));
+    let inner = Object.fromEntries(Object.entries(internal).map(([h,trees]) => [h,{val:nodes(trees.val),tag:nodes(trees.tag)}]));
+    const outerNodes = nodes(outer);
+    const snapshot = () => ({nodes:outerNodes,inner,grid});
+    out.snapshot({title:'二维零矩阵',detail:'点选任一个 X 节点，查看它的两棵 Y 树。',...snapshot(),focus:1});
+    for (const op of ops) {
+      out.operation(op);
+      const [x1,x2,y1,y2,delta] = op.args;
+      const update = op.name === 'RECT';
+      const marks = {};
+      const selection = [x1,x2,y1,y2];
+      const emit = (title,detail,node,extra) => out.snapshot({title,detail,...snapshot(),marks:{...marks},selection,focus:node?.h ?? 1,...extra});
+      if (update) grid = grid.map((row,x) => x+1 < x1 || x+1 > x2 ? row :
+        row.map((value,y) => y+1 >= y1 && y+1 <= y2 ? value+delta : value));
+      function visit(node) {
+        const count = overlap(node.l,node.r,x1,x2);
+        if (!count) return 0;
+        const full = covered(node,x1,x2);
+        const trees = internal[node.h];
+        mark(marks,node,full ? 'green' : 'blue');
+        if (update) {
+          function updateInner(field,amount) {
+            const innerMarks = {};
+            tagAdd(trees[field],y1,y2,amount,(yn,len,last) => {
+              innerMarks[yn.h] = last ? 'amber' : 'blue';
+              inner = {...inner,[node.h]:{...inner[node.h],[field]:nodes(trees[field])}};
+              emit(`更新内层 ${field} 树`, `X ${interval(node)} 覆盖 ${count} 行，Y ${interval(yn)} 累计区间和${last ? '并保留 tag' : ''}，每列增量 ${amount}。`,node,{field,innerMarks:{...innerMarks},formula:`val += ${len} × ${amount}${last ? `     tag += ${amount}` : ''}`});
+            });
+          }
+          updateInner('val',count*delta);
+          if (full) updateInner('tag',delta);
+          else children(node).forEach(visit);
+          return 0;
+        }
+        const innerMarks = {};
+        if (full) return tagRead(trees.val,y1,y2,(yn,len,last) => {
+          innerMarks[yn.h] = last ? 'green' : 'blue';
+          emit('查询内层 val 树', `X ${interval(node)} 完全覆盖，读取 Y ${interval(yn)} 在 ${len} 列上的更新和。`,node,{field:'val',innerMarks:{...innerMarks}});
+        });
+        const perRow = tagRead(trees.tag,y1,y2,(yn,len,last) => {
+          innerMarks[yn.h] = last ? 'green' : 'blue';
+          emit('查询内层 tag 树', `X ${interval(node)} 覆盖 ${count} 行，读取 Y ${interval(yn)} 在 ${len} 列上的每行增量。`,node,{field:'tag',innerMarks:{...innerMarks}});
+        });
+        const local = children(node).reduce((total,child) => total+visit(child),0);
+        return perRow*count+local;
+      }
+      const result = visit(outer);
+      emit(update ? '矩形修改完成' : '矩形查询完成',update ? `矩阵更新完成，每格增加 ${delta}。` : `矩形 [${x1}, ${x2}] × [${y1}, ${y2}] 的和为 ${result}。`,outer,update ? {} : {result});
+    }
+  }
+
+  function lichao({domain,ops},out) {
+    const root = tree(1,domain);
+    const lines = [];
+    out.add('没有候选线段', '插入任意线段后，可以查询该点所有覆盖线段中的最大值。',{nodes:nodes(root),lines});
+    for (const op of ops) {
+      out.operation(op);
+      const [a,b,k,intercept] = op.args;
+      const marks = {};
+      const emit = (title,detail,node,extra) => out.add(title,detail,{nodes:nodes(root),lines,marks,focus:node?.h,segment:node ? [node.l,node.r] : null,...extra});
+      if (op.name === 'Q') {
+        let best = null;
+        let winner = null;
+        let node = root;
+        while (node) {
+          const evaluated = node.line ? lineValue(node.line,a) : null;
+          if (evaluated !== null && (winner === null || wins(node.line,winner,a))) {
+            best = evaluated;
+            winner = node.line;
+          }
+          mark(marks,node,'blue');
+          emit('沿查询路径取 max', `${interval(node)} ${evaluated === null ? '尚无候选' : `候选值为 ${evaluated}`}，路径最大值 ${best ?? '−∞'}。`,node,{x:a,best,f:node.line,winner});
+          node = a <= midpoint(node.l,node.r) ? node.left : node.right;
+        }
+        emit('查询完成', best === null ? `没有线段覆盖 x = ${a}。` : `x = ${a} 时，最大值为 ${best}。`,null,{x:a,best,winner,result:best});
+        continue;
+      }
+      const newLine = {l:a,r:b,k,b:intercept,id:lines.length + 1};
+      lines.push(newLine);
+      function update(node, next) {
+        const {l,r} = node;
+        const mid = midpoint(l,r);
+        let f = next, g = node.line;
+        mark(marks,node,'blue');
+        if (!g) {
+          node.line = f;
+          mark(marks,node,'green');
+          emit('放入空节点', `线段 f 留在 ${interval(node)} 作为该区间候选。`,node,{f,mid,hold:[l,r]});
+          return;
+        }
+        const fm = lineValue(f,mid), gm = lineValue(g,mid);
+        emit('比较中点', `m = ${mid}，f(m) = ${fm}，g(m) = ${gm}。`,node,{f,g,mid,formula:`f(${mid}) = ${fm}   g(${mid}) = ${gm}`});
+        if (wins(f,g,mid)) {
+          [f,g] = [g,f];
+          node.line = g;
+          emit('swap · 写回中点胜者', `将中点${fm === gm ? '同值时较早插入的' : '更高的'}候选线段写入 ${interval(node)}。`,node,{f,g,mid});
+        }
+        const leftWins = l < r && wins(f,g,l);
+        const rightWins = l < r && wins(f,g,r);
+        const pass = leftWins ? [l,mid] : rightWins ? [mid+1,r] : null;
+        const hold = leftWins ? [mid,r] : rightWins ? [l,mid] : [l,r];
+        mark(marks,node,'green');
+        emit(pass ? '胜者留下 · 递归可能反超的一侧' : '胜者覆盖当前区间', pass ? `另一条线仅可能在 [${pass.join(', ')}] 反超。` : '另一条线在本区间没有反超位置。',node,{f,g,mid,hold,pass});
+        if (leftWins) update(node.left,f);
+        else if (rightWins) update(node.right,f);
+      }
+      function distribute(node) {
+        if (!overlap(node.l,node.r,a,b)) return;
+        if (covered(node,a,b)) { update(node,newLine); return; }
+        mark(marks,node,'blue');
+        emit('分解线段的有效区间', `${interval(node)} 与 [${a}, ${b}] 部分相交，继续下潜。`,node,{f:newLine,mid:midpoint(node.l,node.r)});
+        children(node).forEach(distribute);
+      }
+      distribute(root);
+    }
+  }
+
+  function trace(id,input,ops = '') {
+    const config = parse(id,String(input),String(ops));
+    const out = recorder(config.domain,config.mode);
+    switch (id) {
+      case jump.build: build(config,out); break;
+      case jump.sparse: sparse(config,out); break;
+      case jump.persistent: persistent(config,out); break;
+      case jump.permanent: permanent(config,out); break;
+      case jump.outer: treeOfTrees(config,out); break;
+      case jump.lichao: lichao(config,out); break;
+      default: dense(id,config,out);
+    }
+    return out.steps;
+  }
+
+  globalThis.VizModel = {modules,trace,difference};
+})();
+
+</script>
+  <script>
+/* Double-buffered HiDPI compositor. Keyframes carry palette roles. */
+(() => {
+  'use strict';
+  const {tokens:colors,mix:tone} = VizThemes;
+  const duration = 280;
+  const mix = (a,b,t) => a+(b-a)*t;
+  const clamp = (value,low,high) => Math.max(low,Math.min(high,value));
+  const arc = Math.PI*2;
+  const mono = 'Consolas, "Microsoft YaHei", monospace';
+  const blend = (a,b,t) => !a || !b || a === b ? b ?? a : [a,b,t];
+  const pigment = (value,text = false) => Array.isArray(value)
+    ? tone(pigment(value[0],text),pigment(value[1],text),value[2])
+    : text ? VizThemes.forText(value) : VizThemes.colors[value] ?? value;
+  const short = value => Number.isFinite(value) && Math.abs(value) >= 100000 ? Number(value.toPrecision(4)).toExponential() : String(value ?? '·');
+  function glyph(ctx,x,y,value,size,fill = colors.ink,align = 'center',max,weight = 500) {
+    ctx.fillStyle = pigment(fill,true);
+    ctx.font = `${weight} ${size}px ${mono}`;
+    ctx.textAlign = align;
+    ctx.textBaseline = 'middle';
+    if (max) ctx.fillText(value,x,y,max);
+    else ctx.fillText(value,x,y);
+  }
+  function ring(ctx,x,y,r,tint,width = 1) {
+    ctx.beginPath(); ctx.arc(x,y,r,0,arc);
+    ctx.strokeStyle = tint; ctx.lineWidth = width; ctx.stroke();
+  }
+  function flatNode(ctx,{x,y,r,stroke,value,label,labelGap = 7,note,noteWidth,noteTone = colors.amber,focus,accent,scale = 1}) {
+    const C = VizThemes.colors;
+    const active = focus || accent;
+    const outline = active ? pigment(stroke) : tone(C.muted,C.ink,VizThemes.dark ? .65 : .35);
+    r *= Math.max(.15,scale);
+    ctx.beginPath(); ctx.arc(x,y,r,0,arc);
+    ctx.fillStyle = active ? tone(C.base,outline,.12) : C.base;
+    ctx.fill();
+    ring(ctx,x,y,r,outline,active ? 2.1 : 1.9);
+    if (focus) ring(ctx,x,y,r+3.5,outline,1.2);
+    glyph(ctx,x,y,short(value),Math.max(5,Math.min(17,r*.86)),C.ink,'center',Math.max(3,r*1.7),600);
+    if (label && scale > .55) glyph(ctx,x,y-r-labelGap,label,Math.max(6,Math.min(11,r*.69)),colors.muted);
+    if (note && scale > .65) {
+      const size = clamp(r*.65,6,10);
+      if (noteWidth) glyph(ctx,x,y+r+(focus ? 9 : 6.5),note,size,noteTone,'center',noteWidth);
+      else glyph(ctx,x+r+2,y+r*.75,note,size,noteTone,'left');
+    }
+  }
+  const barHeight = mark => mark.h*Math.max(.15,mark.scale ?? 1);
+  function intervalBar(ctx,mark) {
+    const {x,y,w,stroke,value,label,labelWidth,dividers,heap,tag,focus,emphasis,tint,slice,scale = 1,energy = 0} = mark;
+    const C = VizThemes.colors, dark = VizThemes.dark;
+    const h = barHeight(mark), left = x-w/2, top = y-h/2, bottom = y+h/2;
+    const outline = tone(tone(C.muted,C.ink,dark ? .65 : .35),pigment(stroke),emphasis);
+    const size = clamp(Math.min(mark.h*.44,w*.38),10,16);
+    const numeral = short(value);
+    const showText = scale >= .55;
+    ctx.font = `600 ${size}px ${mono}`;
+    const valueWidth = Math.min(w-8,ctx.measureText(numeral).width);
+    const box = new Path2D();
+    box.roundRect(left,top,w,h,4);
+    ctx.fillStyle = tone(C.base,outline,tint);
+    ctx.fill(box);
+    ctx.save();
+    ctx.clip(box);
+    if (slice?.alpha > 0) {
+      const {x1,x2,fill,alpha,partial,cutLeft,cutRight} = slice;
+      const accent = pigment(fill);
+      ctx.fillStyle = tone(C.base,accent,mix(.11,dark ? .18 : .22,partial)*alpha);
+      ctx.fillRect(x1,top,x2-x1,h);
+      if (partial) {
+        ctx.save();
+        const opacity = ctx.globalAlpha*alpha;
+        ctx.fillStyle = accent;
+        ctx.globalAlpha = opacity*partial;
+        ctx.fillRect(x1,bottom-2.5,x2-x1,2.5);
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = 1.2;
+        for (const [boundary,strength] of [[x1,cutLeft],[x2,cutRight]]) {
+          if (!strength) continue;
+          ctx.globalAlpha = opacity*strength*.75;
+          ctx.beginPath(); ctx.moveTo(boundary,top);
+          // Keep the cut visible above and below any numeral that crosses it.
+          if (showText && Math.abs(boundary-x) < valueWidth/2+2) {
+            const clearance = Math.min(h/2,size*.6);
+            ctx.lineTo(boundary,y-clearance); ctx.moveTo(boundary,y+clearance);
+          }
+          ctx.lineTo(boundary,bottom); ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
+    if (dividers.length) {
+      ctx.save();
+      ctx.globalAlpha *= .28;
+      ctx.strokeStyle = C.edge; ctx.lineWidth = .8;
+      ctx.beginPath();
+      for (const boundary of dividers) {
+        ctx.moveTo(boundary,top+2); ctx.lineTo(boundary,bottom-2);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.restore();
+    ctx.strokeStyle = outline; ctx.lineWidth = 1.9+.2*emphasis; ctx.stroke(box);
+    if (focus) {
+      ctx.save();
+      ctx.globalAlpha *= 1-.30*energy;
+      ctx.beginPath(); ctx.roundRect(left-3.5,top-3.5,w+7,h+7,6.5);
+      ctx.lineWidth = 1.25; ctx.stroke();
+      ctx.restore();
+    }
+    if (!showText) return;
+    glyph(ctx,x,y,numeral,size,C.ink,'center',w-8,600);
+    ctx.font = `500 10.5px ${mono}`;
+    const captionW = Math.min(labelWidth,ctx.measureText(label).width);
+    ctx.fillStyle = C.base;
+    ctx.fillRect(x-captionW/2-2,top-15,captionW+4,12);
+    glyph(ctx,x,top-9,label,10.5,colors.muted,'center',labelWidth);
+    if (heap) {
+      const leaf = !dividers.length;
+      glyph(ctx,leaf ? x : left+w-7,leaf ? bottom+10 : top+8,`id=${heap}`,9.5,colors.muted,leaf ? 'center' : 'right',w-10);
+    }
+    if (tag) {
+      const note = `lazy=${short(tag)}`;
+      ctx.font = `600 10px ${mono}`;
+      const badgeW = Math.min(w-8,ctx.measureText(note).width+12);
+      const right = left+w-6, inside = right-badgeW >= x+valueWidth/2+5;
+      const badgeX = inside ? right-badgeW : x-badgeW/2;
+      const badgeY = inside ? y-8 : bottom+6;
+      ctx.beginPath(); ctx.roundRect(badgeX,badgeY,badgeW,16,4);
+      ctx.fillStyle = tone(C.base,C.amber,.11); ctx.fill();
+      ctx.strokeStyle = tone(C.base,C.amber,.68); ctx.lineWidth = .85; ctx.stroke();
+      glyph(ctx,badgeX+badgeW/2,badgeY+8,note,10,colors.amber,'center',badgeW-8,600);
+    }
+  }
+  const bounds = ['x','y','z','r','x1','y1','x2','y2','w','h','size','width','energy'];
+  function track(before,after) {
+    const previous = before?.byId;
+    const next = after.byId;
+    const removed = before?.marks.filter(mark => !next.has(mark.id)).map(mark => [mark,null]) ?? [];
+    return [
+      ...removed.filter(([mark]) => mark.underNodes),
+      ...after.marks.map(mark => [previous?.get(mark.id),mark]),
+      ...removed.filter(([mark]) => !mark.underNodes),
+    ];
+  }
+  function frame(marks,meta = {}) {
+    const byId = new Map(marks.map(mark => [mark.id,mark]));
+    const geometry = marks.map(mark => {
+      const edge = mark.type === 'line' && mark.create && !mark.barLink && /^(.*)\/e(\d+)$/.exec(mark.id);
+      if (!edge) return mark;
+      const [,tree,heap] = edge;
+      const child = byId.get(`${tree}/n${heap}`);
+      const parent = byId.get(`${tree}/n${Math.floor(Number(heap)/2)}`);
+      if (!child || !parent) return mark;
+      // Solid circles mask center-to-center links even while node radii animate.
+      const link = {...mark,x1:parent.x,y1:parent.y,x2:child.x,y2:child.y,underNodes:true,
+        width:Math.max(mark.width ?? 1,1.5),
+        stroke:mark.stroke === colors.edge ? blend(colors.edge,colors.muted,.78) : mark.stroke};
+      byId.set(link.id,link);
+      return link;
+    });
+    return {marks:geometry,byId,...meta};
+  }
+  function sampleSlice(a,b,t) {
+    if (!a || !b) {
+      const slice = b ?? a;
+      return slice && {...slice,alpha:slice.alpha*(b ? t : 1-t)};
+    }
+    const result = {fill:blend(a.fill,b.fill,t)};
+    for (const key of ['alpha','x1','x2','partial','cutLeft','cutRight']) result[key] = mix(a[key],b[key],t);
+    return result;
+  }
+  function sample(tracks,t) {
+    return tracks.map(([a,b]) => {
+      const pulse = Math.sin(Math.PI*t);
+      if (!a) {
+        const fade = b.fade || ['text','rect','dot','pointer'].includes(b.type) || (b.type === 'line' && !b.create);
+        return {...b,alpha:(b.alpha ?? 1)*(fade ? t : 1),progress:t,
+          flow:(b.flow ?? 0)*t,flowStroke:b.stroke,
+          scale:b.type === 'bar' ? .15+.85*t : b.type === 'sphere' ? .15+.85*t+.16*pulse*t : 1,energy:b.type === 'sphere' ? pulse : 0};
+      }
+      if (!b) return a.type === 'sphere' && !a.at
+        ? {...a,scale:(a.scale ?? 1)*(1-t)}
+        : {...a,alpha:(a.alpha ?? 1)*(1-t),flow:0};
+      if (a === b && !b.pulse) return b;
+      const result = {...(t < .5 ? a : b),alpha:mix(a.alpha ?? 1,b.alpha ?? 1,t)};
+      for (const key of bounds) if (typeof a[key] === 'number' && typeof b[key] === 'number') result[key] = mix(a[key],b[key],t);
+      result.stroke = blend(a.stroke,b.stroke,t);
+      result.fill = blend(a.fill,b.fill,t);
+      result.progress = mix(a.progress ?? 1,1,t);
+      result.scale = mix(a.scale ?? 1,1,t)+(b.pulse && b.type === 'sphere' ? pulse*.13 : 0);
+      result.energy = b.pulse ? pulse : (b.focus && !a.focus ? pulse*.7 : 0);
+      if (typeof b.dash === 'boolean') result.dashGap = mix(a.dashGap ?? (a.dash ? 5 : 0),b.dash ? 5 : 0,t);
+      if (b.type === 'bar') {
+        result.emphasis = mix(a.emphasis,b.emphasis,t);
+        result.tint = mix(a.tint,b.tint,t);
+        result.slice = sampleSlice(a.slice,b.slice,t);
+      }
+      if (b.flow) {
+        result.flow = b.flow*t;
+        result.reverse = Boolean(b.reverse);
+        result.flowStroke = b.stroke;
+      } else result.flow = 0;
+      return result;
+    });
+  }
+
+  function attach(canvas,renderer) {
+    const visible = canvas.getContext('2d',{alpha:false});
+    const makeBuffer = () => typeof OffscreenCanvas === 'function' ? new OffscreenCanvas(1,1) : document.createElement('canvas');
+    const buffer = makeBuffer(), background = makeBuffer();
+    const ctx = buffer.getContext('2d',{alpha:false});
+    const bg = background.getContext('2d',{alpha:false});
+    let width = 0,height = 0,dpr = 0,raf = 0,index = 0,frames = [],forward = [],backward = [],animation,painted;
+    const schedule = () => { if (!raf) raf = requestAnimationFrame(draw); };
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+    function resize() {
+      const w = canvas.clientWidth, h = canvas.clientHeight, ratio = devicePixelRatio || 1;
+      if (!w || !h || (w === width && h === height && ratio === dpr)) return false;
+      width = w; height = h; dpr = ratio;
+      canvas.width = buffer.width = background.width = Math.round(width*dpr);
+      canvas.height = buffer.height = background.height = Math.round(height*dpr);
+      return true;
+    }
+    function backdrop() {
+      bg.setTransform(dpr,0,0,dpr,0,0);
+      bg.fillStyle = VizThemes.colors.base; bg.fillRect(0,0,width,height);
+    }
+    function draw(now) {
+      raf = 0;
+      if (!frames.length) return;
+      if (resize()) backdrop();
+      if (!width) return;
+      const moving = renderer.tick?.(now);
+      let marks = frames[index].marks;
+      if (animation) {
+        const raw = clamp((now-animation.start)/animation.duration,0,1);
+        const t = raw*raw*(3-2*raw);
+        if (raw < 1) marks = sample(animation.tracks,t);
+        else animation = null;
+      }
+      painted = marks;
+      ctx.setTransform(1,0,0,1,0,0);
+      ctx.drawImage(background,0,0);
+      ctx.setTransform(dpr,0,0,dpr,0,0);
+      renderer.paint(ctx,marks,frames[index],width,height);
+      visible.drawImage(buffer,0,0);
+      if (animation || moving) schedule();
+    }
+    new ResizeObserver(schedule).observe(canvas);
+    window.addEventListener('resize',schedule);
+    window.addEventListener('segtree-theme',() => {
+      if (!frames.length) return;
+      if (raf) cancelAnimationFrame(raf);
+      backdrop();
+      draw(performance.now());
+    });
+    function load(next,at,animate = false) {
+      const before = animate && painted ? frame(painted) : null;
+      const start = performance.now();
+      frames = next;
+      forward = frames.map((target,i) => track(frames[i-1],target));
+      backward = frames.map((target,i) => track(frames[i+1],target));
+      canvas.dataset.keyframesMs = (performance.now()-start).toFixed(2);
+      index = at;
+      animation = before && !reduce.matches ? {tracks:track(before,frames[index]),start:performance.now(),duration} : null;
+      if (raf) cancelAnimationFrame(raf);
+      draw(performance.now());
+    }
+    return {
+      load, schedule,
+      show(next,speed) {
+        if (next !== index && !reduce.matches) {
+          const tracks = animation && painted ? track(frame(painted),frames[next])
+            : next === index+1 ? forward[next] : next === index-1 ? backward[next] : track(frames[index],frames[next]);
+          animation = {tracks,start:performance.now(),duration:duration/speed};
+        } else if (next !== index) animation = null;
+        index = next; schedule();
+      },
+      point(event) {
+        const box = canvas.getBoundingClientRect();
+        return renderer.hit?.(event.clientX-box.left,event.clientY-box.top);
+      },
+    };
+  }
+  globalThis.VizCanvas = {colors,mix,clamp,arc,tone,pigment,short,glyph,sphere:flatNode,barHeight,intervalBar,frame,attach};
+})();
+
+</script>
+  <script>
+/* Stable-ID geometry for the planar demonstrations. */
+(() => {
+  'use strict';
+  const {colors:C, clamp, short, pigment, glyph, sphere, barHeight, intervalBar, arc, frame} = VizCanvas;
+  const width = 960, height = 500;
+  const ordinary = new Set(['01-build','02-point-ops','03-range-query','04-lazy-range']);
+
+  function scene(id,step,selected,layout = {}) {
+    const marks = [];
+    const put = (type,id,options) => marks.push({type,id,...options});
+    const line = (id,x1,y1,x2,y2,stroke=C.edge,width=1,options={}) => put('line',id,{x1,y1,x2,y2,stroke,width,...options});
+    const text = (id,x,y,value,size=14,fill=C.ink,align='center') => put('text',id,{x,y,value:String(value),size,fill,align});
+    const rect = (id,x,y,w,h,fill,alpha) => put('rect',id,{x,y,w,h,fill,alpha});
+    const dot = (id,x,y,r,fill) => put('dot',id,{x,y,r,fill});
+    const tones = {blue:C.blue,green:C.green,amber:C.amber,red:C.red,teal:C.teal,muted:C.edge};
+
+    function intervals() {
+      const lazy = id === '04-lazy-range';
+      const x = 64, w = 832, y = 104, h = 296;
+      const depth = Math.max(1,Math.ceil(Math.log2(step.domain)));
+      const pitch = h/depth, barH = clamp(pitch*.44,30,42);
+      const unitW = w/step.domain, gap = clamp(unitW*.14,5,10);
+      const grid = k => x+k*unitW;
+      const baselineY = y+h+barH/2+24;
+      const active = step.marks ?? {};
+      const down = step.title.startsWith('pushdown'), up = step.title.includes('pushup');
+      const operation = step.op.split(' ',1)[0];
+      const targetTint = operation === 'RANGE' ? C.amber : operation === 'ADD' ? C.green : C.blue;
+      const [ql,qr] = step.range ?? [];
+      const bars = new Map(step.nodes.map(node => {
+        const {l,r,h:heap,depth:level} = node;
+        const left = grid(l-1)+gap/2, right = grid(r)-gap/2;
+        const focus = heap === step.focus, role = active[heap];
+        const visited = focus || (role && role !== 'muted');
+        const stroke = tones[role] ?? (focus ? C.blue : node.tag ? C.amber : C.quiet);
+        const il = Math.max(l,ql), ir = Math.min(r,qr);
+        const cutLeft = Number(il > l), cutRight = Number(ir < r);
+        const partial = Math.max(cutLeft,cutRight);
+        const slice = visited && il <= ir ? {
+          x1:cutLeft ? grid(il-1) : left, x2:cutRight ? grid(ir) : right,
+          fill:partial ? targetTint : operation === 'RANGE' ? C.amber : C.green,
+          partial,cutLeft,cutRight,alpha:1,
+        } : null;
+        const rectW = right-left;
+        return [heap,{x:(left+right)/2,y:y+level*pitch,w:rectW,h:barH,
+          value:node.sum,label:`[${l},${r}]`,labelWidth:Math.max(rectW,unitW-3),
+          dividers:Array.from({length:r-l},(_,i) => grid(l+i)),
+          heap:id === '01-build' ? heap : null,tag:lazy ? node.tag : 0,focus,stroke,
+          emphasis:Number(Boolean(visited || node.tag)),tint:!step.range && visited ? .11 : 0,slice,
+          pulse:focus && (up || role === 'green'),
+        }];
+      }));
+
+      line('ruler',x,baselineY,grid(step.domain),baselineY,C.surface,.9,{underNodes:true});
+      for (let i=1;i<=step.domain;i++) text(`ruler/${i}`,grid(i-.5),baselineY+13,i,11,C.muted);
+      if (step.range) {
+        const targetY = y-barH/2-34;
+        const tx1 = grid(ql-1)+gap/2, tx2 = grid(qr)-gap/2;
+        for (const [key,k] of [['left',ql-1],['right',qr]]) {
+          line(`target/${key}`,grid(k),targetY,grid(k),baselineY,targetTint,1,
+            {dash:[3,4],alpha:.28,fade:true,underNodes:true});
+        }
+        put('rect','target/bar',{x:tx1,y:targetY-2,w:tx2-tx1,h:4,fill:targetTint,fade:true,underNodes:true});
+        text('target/label',(tx1+tx2)/2,targetY-12,ql === qr ? `[${ql}]` : `[${ql}, ${qr}]`,12,targetTint);
+      }
+      for (const node of step.nodes) {
+        const parentHeap = Math.floor(node.h/2), parent = bars.get(parentHeap), child = bars.get(node.h);
+        if (!parent) continue;
+        const transfer = (down || up) && parentHeap === step.focus;
+        const stale = lazy && step.nodes.some(other => other.depth < node.depth && other.l <= node.l && node.r <= other.r && other.tag);
+        const stroke = transfer ? (down ? C.peach : C.green) : stale ? C.amber : tones[active[node.h]] ?? C.edge;
+        line(`main/e${node.h}`,parent.x,parent.y+barH/2,child.x,child.y-barH/2,stroke,transfer ? 1.8 : 1.5,
+          {dash:stale,flow:transfer ? 1 : 0,reverse:up,create:true,underNodes:true,barLink:[`main/n${parentHeap}`,`main/n${node.h}`]});
+      }
+      for (const [heap,bar] of bars) put('bar',`main/n${heap}`,bar);
+    }
+
+    function tree(name,nodes,config) {
+      const {x,y,w,h,sparse=false,kind='sum',focus=step.focus,active=step.marks ?? {},depth=Math.ceil(Math.log2(step.domain))} = config;
+      const rows = new Map();
+      for (const node of nodes) {
+        if (!rows.has(node.depth)) rows.set(node.depth,[]);
+        rows.get(node.depth).push(node.h);
+      }
+      const crowded = layout.crowded ?? Math.max(1,...Array.from(rows.values(),row => row.length));
+      const radius = Math.min(config.radius ?? 24,w/(2.65*(sparse ? crowded : step.domain)),h/(2.2*Math.max(1,depth)));
+      const at = new Map(nodes.map(node => {
+        const row = (layout.rows ?? rows).get(node.depth);
+        const pos = sparse && step.domain > 64 ? (row.indexOf(node.h)+1)/(row.length+1) : (node.l+node.r-1)/(2*step.domain);
+        return [node.h,{x:x+w*pos,y:y+h*node.depth/Math.max(1,depth)}];
+      }));
+      const stale = node => {
+        if (id !== '04-lazy-range') return false;
+        return nodes.some(other => other.depth < node.depth && other.l <= node.l && node.r <= other.r && other.tag);
+      };
+      const down = step.title.startsWith('pushdown');
+      const up = step.title.includes('pushup') || id === '05-dynamic-sparse' && step.title === '回溯更新区间和';
+      for (const node of nodes) {
+        const child = at.get(node.h), parent = at.get(Math.floor(node.h/2));
+        if (!parent) continue;
+        const dx = child.x-parent.x,dy = child.y-parent.y,d = Math.hypot(dx,dy);
+        const r = Math.min(radius,d*.44);
+        const transfer = (down || up) && Math.floor(node.h/2) === focus;
+        const dashed = stale(node);
+        line(`${name}/e${node.h}`,parent.x+dx/d*r,parent.y+dy/d*r,child.x-dx/d*r,child.y-dy/d*r,
+          transfer ? (down ? C.peach : C.green) : dashed ? C.amber : tones[active[node.h]] ?? C.edge,
+          transfer ? 1.8 : 1.15,{dash:dashed,flow:transfer ? 1 : 0,reverse:up,create:true});
+      }
+      for (const node of nodes) {
+        const pos = at.get(node.h), focused = node.h === focus;
+        const fill = tones[active[node.h]] ?? (focused ? C.blue : node.tag ? C.amber : C.quiet);
+        const value = kind === 'outer' ? node.h : kind === 'tag' ? (step.mode === 'basic' || name === 'tag' ? node.tag : node.val) : node.sum;
+        const range = sparse && step.domain > 64 ? `id=${node.id}` : `[${node.l},${node.r}]`;
+        const lazyNote = node.tag && kind !== 'outer' && name !== 'tag' && step.mode !== 'basic';
+        const note = lazyNote ? `lazy=${short(node.tag)}` : id === '01-build' ? `id=${node.h}` : '';
+        put('sphere',`${name}/n${node.h}`,{...pos,r:radius,stroke:fill,value:short(value),label:!sparse || radius >= 10 ? range : '',
+          labelGap:config.labelGap,note,noteWidth:lazyNote ? w/step.domain-8 : null,focus:focused,accent:fill !== C.quiet && fill !== C.edge,
+          pulse:focused && (up || active[node.h] === 'green'),hit:kind === 'outer' ? node.h : null});
+      }
+    }
+
+    if (ordinary.has(id)) {
+      intervals();
+    } else if (id === '05-dynamic-sparse') {
+      text('domain',70,58,`[1, ${step.domain}]`,16,C.muted,'left');
+      text('pool',620,58,`tot = ${step.allocated ?? 0}`,16,C.blue,'left');
+      line('split',594,54,594,448,C.surface);
+      const depth = Math.ceil(Math.log2(step.domain));
+      tree('sparse',step.nodes,{x:54,y:95,w:512,h:332,sparse:true,depth,radius:22});
+      if (!step.nodes.length) text('null',310,250,'rt = 0',31,C.muted);
+      const columns = [638,707,791,843,891];
+      ['id','[L,R]','v','ls','rs'].forEach((value,i) => text(`pool/c${i}`,columns[i],102,value,12,C.muted));
+      const sorted = [...step.nodes].sort((a,b) => a.id-b.id);
+      const start = clamp(sorted.findIndex(node => node.h === step.focus)-5,0,Math.max(0,sorted.length-10));
+      sorted.slice(start,start+10).forEach((node,i) => {
+        const at = 130+i*29, hot = node.h === step.focus;
+        line(`pool/l${node.id}`,621,at+14,904,at+14,hot ? C.blue : C.surface,.75);
+        [node.id,node.l === node.r ? node.l : `${node.l}–${node.r}`,short(node.sum),node.leftId ?? 0,node.rightId ?? 0].forEach((value,col) => {
+          text(`pool/${node.id}/${col}`,columns[col],at,value,col === 1 && String(value).length > 12 ? 8 : 12,hot ? C.blue : C.ink);
+        });
+      });
+      if (sorted.length > 10) text('pool/page',620,438,`${start+1}–${Math.min(start+10,sorted.length)} / ${sorted.length}`,12,C.muted,'left');
+    } else if (id === '08-tree-of-trees') {
+      const current = selected ?? step.focus;
+      const ox = 87, oy = 170, size = 43;
+      const [x1,x2,y1,y2] = step.selection ?? [];
+      const max = Math.max(1,...step.grid.flat().map(Math.abs));
+      text('matrix',65,77,'A[x,y]',17,C.ink,'left');
+      text('outer',327,77,'X',20,C.sapphire,'left');
+      text('inner',655,77,`Y  ·  id = ${current}`,17,C.ink,'left');
+      line('split/a',297,65,297,438,C.surface);
+      line('split/b',626,65,626,438,C.surface);
+      for (let i=0;i<=step.domain;i++) {
+        line(`grid/h${i}`,ox,oy+i*size,ox+step.domain*size,oy+i*size,C.edge,.7);
+        line(`grid/v${i}`,ox+i*size,oy,ox+i*size,oy+step.domain*size,C.edge,.7);
+      }
+      step.grid.forEach((row,i) => {
+        text(`x/${i}`,ox-15,oy+(i+.5)*size,i+1,11,C.muted);
+        text(`y/${i}`,ox+(i+.5)*size,oy-16,i+1,11,C.muted);
+        row.forEach((value,j) => {
+          const key = `${i}/${j}`, x = ox+j*size, y = oy+i*size;
+          const hot = x1<=i+1 && i+1<=x2 && y1<=j+1 && j+1<=y2;
+          const tint = value < 0 ? C.red : C.green;
+          if (value) rect(`matrix/f${key}`,x+1,y+1,size-2,size-2,tint,.07+.18*Math.abs(value)/max);
+          if (hot) line(`matrix/u${key}`,x+4,y+size-3,x+size-4,y+size-3,C.sapphire,1.5);
+          text(`matrix/v${key}`,x+size/2,y+size/2,short(value),Math.min(15,66/short(value).length),value ? tint : C.muted);
+        });
+      });
+      tree('outer',step.nodes,{x:327,y:152,w:270,h:226,kind:'outer',focus:current});
+      for (const [name,y] of [['val',132],['tag',301]]) {
+        text(`inner/${name}`,655,y-16,name,13,step.field === name ? C.amber : C.muted,'left');
+        tree(name,step.inner[current][name],{x:654,y:y+12,w:258,h:112,kind:'tag',radius:16,
+          active:step.focus === current && step.field === name ? step.innerMarks : {},focus:0});
+      }
+    } else if (id === '09-lichao') {
+      const graph = {x:105,y:91,w:749,h:315};
+      const [low,high] = layout.extent ?? [0,1];
+      const pad = Math.max(1,(high-low)*.12);
+      const x = value => graph.x+(value-1)/(step.domain-1)*graph.w;
+      const y = value => graph.y+(high+pad-value)/(high-low+2*pad)*graph.h;
+      for (let i=0;i<=5;i++) {
+        const level = graph.y+graph.h*i/5, value = high+pad-(high-low+2*pad)*i/5;
+        line(`grid/h${i}`,graph.x,level,graph.x+graph.w,level,C.surface);
+        text(`tick/y${i}`,graph.x-11,level,short(Number(value.toPrecision(3))),11,C.muted,'right');
+      }
+      for (let p=1;p<=step.domain;p++) if ((p-1)%Math.ceil(step.domain/16) === 0 || p === step.domain) {
+        line(`grid/v${p}`,x(p),graph.y,x(p),graph.y+graph.h,C.surface);
+        text(`tick/x${p}`,x(p),graph.y+graph.h+20,p,11,C.muted);
+      }
+      if (step.hold) rect('hold',x(step.hold[0]),graph.y,Math.max(3,x(step.hold[1])-x(step.hold[0])),graph.h,C.green,.08);
+      if (step.pass) for (const [i,p] of step.pass.entries()) line(`contest/${i}`,x(p),graph.y,x(p),graph.y+graph.h,C.red,1.4,{dash:true});
+      line('axis/x',graph.x,y(0),graph.x+graph.w+18,y(0),C.quiet,1.1);
+      line('axis/y',graph.x,graph.y+graph.h,graph.x,graph.y-14,C.quiet,1.1);
+      text('x',884,y(0),'x',14);
+      text('y',graph.x,graph.y-28,'y',14);
+      for (const fn of step.lines) {
+        const stroke = fn.id === step.winner?.id ? C.green : fn.id === step.f?.id ? C.peach : fn.id === step.g?.id ? C.blue : C.teal;
+        const weight = stroke === C.teal ? 1.5 : 2.8;
+        if (fn.l === fn.r) dot(`fn/${fn.id}`,x(fn.l),y(fn.k*fn.l+fn.b),4,stroke);
+        else line(`fn/${fn.id}`,x(fn.l),y(fn.k*fn.l+fn.b),x(fn.r),y(fn.k*fn.r+fn.b),stroke,weight,{create:true});
+      }
+      if (step.mid !== undefined) {
+        line('midpoint',x(step.mid),graph.y,x(step.mid),graph.y+graph.h,C.blue,1.1,{dash:true});
+        text('mid/label',x(step.mid),graph.y-13,`m=${step.mid}`,12,C.blue);
+        for (const [fn,fill] of [[step.f,C.peach],[step.g,C.blue]]) if (fn) dot(`mid/${fn.id}`,x(step.mid),y(fn.k*step.mid+fn.b),4,fill);
+      }
+      if (step.x !== undefined) {
+        line('read',x(step.x),graph.y,x(step.x),graph.y+graph.h,C.teal,1.4,{dash:true});
+        if (step.best !== null) dot('best',x(step.x),y(step.best),5,C.green);
+      }
+      for (const [name,fn,fill,x] of [['g',step.g,C.blue,558],['f',step.f,C.peach,740]]) {
+        if (fn) text(`equation/${name}`,x,58,`${name}(x) = ${short(fn.k)}x ${fn.b < 0 ? '−' : '+'} ${short(Math.abs(fn.b))}`,12,fill,'left');
+      }
+    } else if (id === '07-permanent-tag') {
+      tree('main',step.nodes,{x:64,y:104,w:832,h:296,kind:'tag',labelGap:10});
+    }
+    return frame(marks);
+  }
+
+  function attach(canvas,id) {
+    let transform, hits;
+    const player = VizCanvas.attach(canvas,{
+      paint(ctx,marks,step,w,h) {
+        const scale = Math.min(w/width,h/height)*.98;
+        const x = (w-width*scale)/2,y = (h-height*scale)/2;
+        transform = {x,y,scale}; hits = [];
+        ctx.save(); ctx.translate(x,y); ctx.scale(scale,scale);
+        const bars = ordinary.has(id) ? new Map(marks.filter(mark => mark.type === 'bar').map(mark => [mark.id,mark])) : null;
+        for (const mark of marks) {
+          ctx.globalAlpha = mark.alpha ?? 1;
+          const {type,x,y,r,fill} = mark;
+          if (type === 'line') {
+            let {x1,y1,x2,y2} = mark;
+            if (mark.barLink) {
+              const [parent,child] = mark.barLink.map(key => bars.get(key));
+              if (parent) { x1 = parent.x; y1 = parent.y+barHeight(parent)/2; }
+              if (child) { x2 = child.x; y2 = child.y-barHeight(child)/2; }
+            }
+            const progress = mark.create ? mark.progress ?? 1 : 1;
+            const stroke = pigment(mark.stroke);
+            ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x1+(x2-x1)*progress,y1+(y2-y1)*progress);
+            const gap = mark.dashGap ?? (mark.dash ? 5 : 0);
+            const dash = Array.isArray(mark.dash) ? mark.dash : gap > 0 ? [4,gap] : [];
+            ctx.strokeStyle = stroke; ctx.lineWidth = mark.width; ctx.setLineDash(dash); ctx.stroke(); ctx.setLineDash([]);
+            if (mark.flow > 0 && mark.flow < 1) {
+              const t = mark.reverse ? 1-mark.flow : mark.flow;
+              const px = x1+(x2-x1)*t, py = y1+(y2-y1)*t;
+              const flowColor = pigment(mark.flowStroke ?? mark.stroke);
+              ctx.beginPath(); ctx.arc(px,py,7,0,arc); ctx.fillStyle = flowColor+'35'; ctx.fill();
+              ctx.beginPath(); ctx.arc(px,py,2.6,0,arc); ctx.fillStyle = flowColor; ctx.fill();
+            }
+          } else if (type === 'sphere') {
+            sphere(ctx,mark);
+            if (mark.hit) hits.push(mark);
+          } else if (type === 'bar') intervalBar(ctx,mark);
+          else if (type === 'text') glyph(ctx,x,y,mark.value,mark.size,fill,mark.align,mark.max);
+          else if (type === 'rect') { ctx.fillStyle = pigment(fill); ctx.fillRect(x,y,mark.w,mark.h); }
+          else { ctx.beginPath(); ctx.arc(x,y,r,0,arc); ctx.fillStyle = pigment(fill); ctx.fill(); }
+        }
+        ctx.restore();
+      },
+      hit(x,y) {
+        if (!transform) return null;
+        const {x:ox,y:oy,scale} = transform;
+        return hits.find(n => Math.hypot(n.x-(x-ox)/scale,n.y-(y-oy)/scale) <= n.r+5)?.hit;
+      },
+    });
+    return {...player,bake(steps,selected) {
+      const layout = {};
+      if (id === '05-dynamic-sparse') {
+        layout.rows = new Map();
+        for (const node of steps.at(-1).nodes) {
+          if (!layout.rows.has(node.depth)) layout.rows.set(node.depth,[]);
+          layout.rows.get(node.depth).push(node.h);
+        }
+        layout.crowded = Math.max(1,...Array.from(layout.rows.values(),row => row.length));
+      }
+      if (id === '09-lichao') {
+        const values = steps.at(-1).lines.flatMap(n => [n.k*n.l+n.b,n.k*n.r+n.b]);
+        layout.extent = [Math.min(0,...values),Math.max(1,...values)];
+      }
+      return steps.map(step => scene(id,step,selected,layout));
+    }};
+  }
+  globalThis.VizDiagram = {attach,scene};
+})();
+
+</script>
+  <script>
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const id = document.body.dataset.module;
+  const themed = path => `${path}?theme=${VizThemes.name}`;
+  if (!id) {
+    const cards = [...document.querySelectorAll('.gallery-card')].map(card => [card,card.getAttribute('href')]);
+    const syncCards = () => { for (const [card,path] of cards) card.href = themed(path); };
+    VizThemes.mount($('theme-control'));
+    window.addEventListener('segtree-theme',syncCards);
+    syncCards();
+    return;
+  }
+
+  const {modules,trace,difference} = VizModel;
+  const details = modules[id];
+  const query = new URLSearchParams(location.search);
+  const embed = query.get('embed') === '1';
+  const persistent = id === '06-persistent-3d';
+  const outer = id === '08-tree-of-trees';
+  document.body.dataset.embed = String(embed);
+  const views = [['3d','立体'],['front','正视'],['top','俯视']];
+  const viewControls = persistent ? `<div class="views" aria-label="视角">${views.map(([key,label]) =>
+    `<button id="view-${key}" type="button" aria-pressed="${key === '3d'}">${label}</button>`).join('')}</div>` : '';
+  const presetOptions = details.presets.map(({name},i) => `<option value="${i}">${name}</option>`).join('');
+  const operations = details.format ? `<label for="operations">操作</label>
+    <textarea id="operations" rows="6" maxlength="3500" spellcheck="false" aria-describedby="syntax status"></textarea>
+    <div class="operation-tools"><small id="syntax">格式：${details.format}</small>
+      <div id="quick" class="quick" aria-label="追加操作"></div></div>` : '';
+  const canvasId = persistent ? 'persistent' : 'diagram';
+  const legendItems = {
+    '02-point-ops': [['blue','查询'],['green','修改 / 命中']],
+    '03-range-query': [['blue','查询'],['green','命中返回']],
+    '04-lazy-range': [['blue','查询'],['green','修改 / 命中'],['amber','懒标记'],['peach','pushdown']],
+    '05-dynamic-sparse': [['blue','查询'],['green','修改 / 命中']],
+    '06-persistent-3d': [['ptr-rt1','rt1'],['ptr-rt2','rt2'],
+      ['muted-ink','新链','solid'],['ptr-shared','复用','dashed']],
+    '07-permanent-tag': [['blue','查询'],['amber','懒标记'],['green','命中返回']],
+    '08-tree-of-trees': [['blue','查询'],['green','命中返回'],['amber','懒标记']],
+    '09-lichao': [['blue','线段 g'],['peach','线段 f'],['green','当前胜者']],
+  };
+  const legend = legendItems[id] ? `<div class="legend" role="group" aria-label="图例">${legendItems[id].map(([color,label,kind='dot']) =>
+    `<span class="legend-item"><span class="legend-swatch" data-kind="${kind}" style="--swatch: var(--${color})" aria-hidden="true"></span>${label}</span>`
+  ).join('')}</div>` : '';
+
+  $('app').innerHTML = `
+    ${embed ? `<header class="embed-bar"><h1>${details.title}</h1>
+      <div id="theme-control"></div>
+      <a id="embed-full" target="_blank" rel="noopener" aria-label="新窗口打开">↗</a>
+    </header>` : `<header class="top">
+      <div class="title"><a class="back" href="./index.html" aria-label="返回总览">←</a><h1>${details.title}</h1></div>
+      <div class="actions">
+        <select id="preset" aria-label="教学预设">${presetOptions}<option value="custom" hidden>自定义</option></select>
+        ${viewControls}
+        <div id="theme-control"></div>
+      </div>
+    </header>`}
+    ${embed ? '' : legend}
+    <main class="stage">
+      <canvas id="${canvasId}" class="diagram" role="img" aria-label="${details.title}"></canvas>
+      ${embed ? viewControls : ''}
+      ${persistent ? `<div class="comparison" aria-label="版本差分">
+        <select id="newer" aria-label="新版本"></select><span>−</span>
+        <select id="older" aria-label="旧版本"></select><output id="diff"></output>
+      </div>` : ''}
+      ${outer ? '<label class="outer-picker"><span>X</span><select id="outer-node" aria-label="外层节点"><option value="auto">自动</option></select></label>' : ''}
+      ${persistent ? '<div class="zoom"><button id="zoom-out" type="button" aria-label="缩小">−</button><button id="zoom-in" type="button" aria-label="放大">＋</button></div>' : ''}
+    </main>
+    ${embed ? legend : ''}
+    <output class="formula" id="step-formula" aria-live="polite"></output>
+    <footer class="transport" aria-label="播放控制">
+      <button id="prev" type="button" aria-label="上一步" title="上一步">‹</button>
+      <button id="play" type="button" aria-pressed="false" aria-label="播放" title="播放">▶</button>
+      <button id="next" type="button" aria-label="下一步" title="下一步">›</button>
+      <button id="reset" type="button" aria-label="重置" title="重置">↺</button>
+      <input id="progress" type="range" min="0" value="0" aria-label="步骤进度">
+      <output id="step-count" for="progress"></output>
+      <select id="speed" aria-label="播放倍速"><option value="0.5">0.5x</option><option value="1" selected>1x</option><option value="1.5">1.5x</option><option value="2">2x</option></select>
+    </footer>
+    ${embed ? '' : `<aside id="custom" class="console" aria-label="输入与输出控制台">
+      <form id="input-form">
+        <label for="initial">${details.inputLabel}</label>
+        <input id="initial" maxlength="250" spellcheck="false" autocomplete="off" aria-describedby="status">
+        ${operations}
+        <output id="status" role="alert"></output>
+      </form>
+      <section class="console-io" aria-labelledby="output-title">
+        <h2 id="output-title">输出</h2>
+        <div id="console-output" class="output-list" aria-live="polite"><span id="output-empty">—</span></div>
+      </section>
+    </aside>`}`;
+
+  const canvas = $(canvasId);
+  const player = persistent ? PersistentCanvas.attach(canvas,view => {
+    for (const [key] of views) $(`view-${key}`).setAttribute('aria-pressed',String(key === view));
+  }) : VizDiagram.attach(canvas,id);
+  VizThemes.mount($('theme-control'));
+  const presetField = $('preset'), initial = $('initial'), ops = $('operations'), inputForm = $('input-form');
+  const outputList = $('console-output'), outputEmpty = $('output-empty');
+  const progress = $('progress'), speed = $('speed'), play = $('play'), count = $('step-count');
+  const pad = value => String(value).padStart(2,'0');
+  let steps = [], index = 0, timer, playing = false, activeInput, pair, selected = null, baked = new Map();
+  let outputRows = [], acceptedSource;
+  const playSpeed = () => Number(speed.value);
+  const setStatus = message => { if ($('status')) $('status').textContent = message; };
+
+  function setValidation(error) {
+    initial?.removeAttribute('aria-invalid');
+    ops?.removeAttribute('aria-invalid');
+    if (!error) { setStatus(''); return; }
+    const message = error.message.replace(/^(?:操作|输入)不合法[：:]\s*/,'');
+    const field = ops && /^(?:第 \d+ 行|请输入至少一条操作|一次最多演示)/.test(message) ? ops : initial;
+    field?.setAttribute('aria-invalid','true');
+    setStatus(`${details.format ? '操作' : '输入'}不合法：${message}`);
+  }
+
+  function formula(step) {
+    if (step.formula) return step.formula;
+    const {nodes,title,domain,focus,terms,result,range} = step;
+    const node = nodes?.find(n => n.h === focus);
+    if (result !== undefined) return `Σ = ${result ?? '−∞'}`;
+    if (step.missing) return `[${step.missing.join(',')}] → 0`;
+    if (title.startsWith('pushdown')) return `lazy[${focus}] → (lazy[${2*focus}], lazy[${2*focus+1}])  ·  lazy[${focus}] = 0`;
+    if (step.split) return `ls[${focus}] = ${step.split[0]}  ·  rs[${focus}] = ${step.split[1]}`;
+    if (terms?.length) return `Σ = ${terms.join(' + ')}`;
+    if (step.x !== undefined) return `f(${step.x}) = ${step.best ?? '−∞'}`;
+    if (step.segment) return `[${step.segment.join(',')}]`;
+    if (node) {
+      const bounds = `[${node.l},${node.r}]`;
+      if (step.mode === 'basic') return `lazy${bounds} = ${node.tag}`;
+      if (step.mode === 'full') return `v${bounds} = ${node.val}  ·  lazy${bounds} = ${node.tag}`;
+      if (outer) return `X = ${bounds}  ·  id = ${focus}`;
+      if (node.id) return `[${node.l},${node.r}]  ·  v[${node.id}] = ${node.sum}`;
+      return node.sum == null ? bounds : `v${bounds} = ${node.sum}`;
+    }
+    if (range) return `[${range.join(',')}]`;
+    if (id === '05-dynamic-sparse') return 'rt = 0';
+    return nodes?.length ? `[1,${domain}]  ·  v[1] = ${nodes[0].sum ?? 0}` : `[1,${domain}]`;
+  }
+
+  function updatePair() {
+    const step = steps[index];
+    const opts = (from,to,value) => Array.from({length:to-from+1},(_,i) =>
+      `<option value="${i+from}"${i+from === value ? ' selected' : ''}>rt[${i+from}]</option>`).join('');
+    $('older').innerHTML = opts(0,pair[1],pair[0]);
+    $('newer').innerHTML = opts(pair[0],step.roots.length-1,pair[1]);
+    const [l,r] = step.range ?? [1,step.domain];
+    const [a,b] = pair.map(v => difference(step.roots[v],l,r));
+    $('diff').value = `[${l},${r}] · ${b} − ${a} = ${b-a}`;
+    player.compare(pair);
+  }
+  function shareParams(frame) {
+    const params = new URLSearchParams();
+    if (frame) params.set('embed','1');
+    for (const [key,value] of Object.entries(activeInput)) if (value !== '') params.set(key,value);
+    params.set('step',index+1);
+    params.set('theme',VizThemes.name);
+    return params;
+  }
+  function syncLinks() {
+    if (embed) $('embed-full').href = `./${id}.html?${shareParams(false)}`;
+    else document.querySelector('.back').href = themed('./index.html');
+  }
+  function prepareOutput() {
+    if (!outputList) return;
+    const hasQuery = steps.some(step => step.op.startsWith('Q'));
+    outputRows = [];
+    for (const [at,step] of steps.entries()) {
+      if (step.result === undefined) continue;
+      let command = step.op || (id === '01-build' ? 'build' : 'v[1]');
+      if (!command.startsWith('Q') && step.op) {
+        if (hasQuery || at !== steps.length-1) continue;
+        command = 'v[1]';
+      }
+      const row = document.createElement('button');
+      const label = document.createElement('span'), value = document.createElement('span');
+      row.type = 'button';
+      row.className = 'output-row';
+      row.hidden = true;
+      label.textContent = command;
+      value.textContent = step.result ?? '−∞';
+      row.append(label,value);
+      row.addEventListener('click',() => { stop(); show(at); });
+      outputRows.push({at,row});
+    }
+    outputList.replaceChildren(outputEmpty,...outputRows.map(({row}) => row));
+    outputList.scrollTop = 0;
+  }
+  function updateOutput() {
+    if (!outputList) return;
+    let current;
+    for (const {at,row} of outputRows) {
+      row.hidden = at > index;
+      if (at === index) {
+        row.setAttribute('aria-current','step');
+        current = row;
+      } else row.removeAttribute('aria-current');
+    }
+    outputEmpty.hidden = outputRows.length > 0 && outputRows[0].at <= index;
+    if (current && outputList.scrollHeight > outputList.clientHeight) {
+      const gap = current.getBoundingClientRect().bottom-outputList.getBoundingClientRect().bottom;
+      if (gap > 0) outputList.scrollTop += gap;
+    }
+  }
+  function show(next) {
+    index = Math.max(0,Math.min(steps.length-1,next));
+    const step = steps[index], current = formula(step);
+    $('step-formula').value = [step.op,current].filter(Boolean).join('   ·   ');
+    progress.max = steps.length-1;
+    progress.value = index;
+    progress.setAttribute('aria-valuetext',`${index+1} / ${steps.length}`);
+    count.value = `${pad(index+1)} / ${pad(steps.length)}`;
+    $('prev').disabled = index === 0;
+    $('next').disabled = index === steps.length-1;
+    updateOutput();
+    if (persistent) { pair = [...step.pair]; updatePair(); }
+    player.show(index,playSpeed());
+    syncLinks();
+    schedule();
+  }
+  function getFrames() {
+    if (!baked.has(selected)) {
+      const started = performance.now();
+      baked.set(selected,player.bake(steps,selected));
+      canvas.dataset.bakeMs = (performance.now()-started).toFixed(2);
+    }
+    return baked.get(selected);
+  }
+  function runTrace(input,commands) {
+    const started = performance.now();
+    const result = trace(id,input,commands);
+    canvas.dataset.traceMs = (performance.now()-started).toFixed(2);
+    acceptedSource = sourceKey(input,commands);
+    return result;
+  }
+  function sourceKey(input,commands) {
+    const spaces = text => text.trim().replace(/\s+/g,' ');
+    return JSON.stringify([spaces(input),commands.split(/\r?\n/).map(spaces).filter(Boolean)]);
+  }
+  function sameTrace(next) {
+    const first = next[0], previous = steps[0];
+    if (next.length !== steps.length || first.domain !== previous.domain || first.mode !== previous.mode) return false;
+    // The initial configuration and the normalized operations determine the trace.
+    const values = step => step.values ?? step.nodes?.map(node => node.sum) ?? [];
+    const a = values(first), b = values(previous);
+    return a.length === b.length && a.every((value,i) => value === b[i]) &&
+      next.every((step,i) => step.op === steps[i].op);
+  }
+  function applyLive() {
+    const input = initial.value, commands = ops?.value ?? '';
+    let next;
+    try {
+      if (sourceKey(input,commands) !== acceptedSource) next = runTrace(input,commands);
+    } catch (error) {
+      setValidation(error);
+      return;
+    }
+    setValidation();
+    activeInput = {input,ops:commands};
+    presetField.value = 'custom';
+    if (next && !sameTrace(next)) setTrace(next);
+  }
+  function setTrace(next,first = 0) {
+    stop();
+    selected = null;
+    baked = new Map();
+    steps = next;
+    prepareOutput();
+    if (outer) $('outer-node').value = 'auto';
+    if (persistent) { player.choose('3d'); player.compare(null); }
+    const at = Math.max(0,Math.min(steps.length-1,first));
+    player.load(getFrames(),at);
+    show(at);
+  }
+  function setPreset(i,first=0) {
+    const {input,ops:commands} = details.presets[i];
+    if (presetField) presetField.value = i;
+    if (initial) initial.value = input;
+    if (ops) ops.value = commands;
+    setValidation();
+    activeInput = {preset:i};
+    setTrace(runTrace(input,commands),first);
+  }
+  function setPlaying(value) {
+    playing = value;
+    play.textContent = value ? 'Ⅱ' : '▶';
+    const label = value ? '暂停' : '播放';
+    play.setAttribute('aria-pressed',String(value));
+    play.setAttribute('aria-label',label);
+    play.title = label;
+  }
+  function stop() { clearTimeout(timer); setPlaying(false); }
+  function schedule() {
+    clearTimeout(timer);
+    if (!playing) return;
+    if (index === steps.length-1) { stop(); return; }
+    timer = setTimeout(() => show(index+1),820/playSpeed());
+  }
+  function toggle() {
+    if (playing) { stop(); return; }
+    if (steps.length < 2) return;
+    setPlaying(true);
+    if (index === steps.length-1) show(0);
+    else schedule();
+  }
+  function initialize() {
+    const preset = /^[012]$/.test(query.get('preset') ?? '') ? Number(query.get('preset')) : 0;
+    const first = /^\d+$/.test(query.get('step') ?? '') ? Number(query.get('step'))-1 : 0;
+    const mode = id === '07-permanent-tag' && /^(basic|full)$/.test(query.get('mode') ?? '') ? query.get('mode') : null;
+    if (!query.has('input') && !query.has('ops') && !mode) { setPreset(preset,first); return; }
+    const pick = details.presets[preset];
+    let input = query.get('input') ?? pick.input;
+    if (mode) {
+      const size = /^(?:(?:basic|full)\s+)?([48])$/i.exec(input.trim());
+      if (size) input = `${mode} ${size[1]}`;
+    }
+    const commands = query.get('ops') ?? pick.ops;
+    try {
+      const next = runTrace(input,commands);
+      activeInput = {input,ops:commands,...(mode ? {mode} : {})};
+      if (initial) initial.value = input;
+      if (ops) ops.value = commands;
+      if (presetField) presetField.value = 'custom';
+      setTrace(next,first);
+    } catch (error) {
+      setPreset(preset,first);
+      if (initial) {
+        initial.value = input.slice(0,initial.maxLength);
+        if (ops) ops.value = commands.slice(0,ops.maxLength);
+        setValidation(error);
+      }
+    }
+  }
+
+  function selectNode(value) {
+    selected = value;
+    $('outer-node').value = value ?? 'auto';
+    player.load(getFrames(),index,true);
+  }
+  if (outer) {
+    $('outer-node').insertAdjacentHTML('beforeend',Array.from({length:7},(_,i) => `<option value="${i+1}">id=${i+1}</option>`).join(''));
+    $('outer-node').addEventListener('change',event => selectNode(event.target.value === 'auto' ? null : Number(event.target.value)));
+    canvas.addEventListener('click',event => { const hit = player.point(event); if (hit) selectNode(hit); });
+    canvas.addEventListener('pointermove',event => { canvas.style.cursor = player.point(event) ? 'pointer' : ''; });
+  }
+  if (persistent) {
+    for (const [key] of views) $(`view-${key}`).addEventListener('click',() => player.choose(key));
+    $('zoom-in').addEventListener('click',() => player.zoom(1.15));
+    $('zoom-out').addEventListener('click',() => player.zoom(1/1.15));
+    for (const key of ['older','newer']) $(key).addEventListener('change',() => {
+      pair = [Number($('older').value),Number($('newer').value)];
+      updatePair();
+    });
+  }
+  if (inputForm) {
+    presetField.addEventListener('change',() => setPreset(Number(presetField.value)));
+    initial.addEventListener('input',applyLive);
+    inputForm.addEventListener('submit',event => {
+      event.preventDefault();
+      applyLive();
+    });
+    if (ops) {
+      ops.addEventListener('input',applyLive);
+      const quickLabels = {
+        Q: id === '07-permanent-tag' ? '增加区间查询' : '增加查询',
+        ADD: id === '04-lazy-range' ? '增加单点修改' : '增加修改',
+        RANGE: id === '04-lazy-range' ? '增加区间修改' : '增加修改',
+        QPOS: '增加单点查询', RECT: '增加修改', QRECT: '增加查询', INS: '增加线段',
+      };
+      for (const form of details.format.split(' / ')) {
+        const command = form.split(' ')[0];
+        const example = details.presets.flatMap(preset => preset.ops.split('\n')).find(line => line.startsWith(command+' '));
+        if (!example) continue;
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.dataset.command = command;
+        button.textContent = quickLabels[command];
+        button.addEventListener('click',() => {
+          const previous = ops.value.trimEnd();
+          const prefix = previous ? previous+'\n' : '';
+          if (prefix.length+example.length > ops.maxLength) return;
+          ops.value = prefix+example;
+          applyLive();
+          ops.focus();
+          ops.setSelectionRange(prefix.length+command.length+1,ops.value.length);
+        });
+        $('quick').append(button);
+      }
+    }
+  }
+  function stepBy(delta) { stop(); show(index+delta); }
+  $('prev').addEventListener('click',() => stepBy(-1));
+  $('next').addEventListener('click',() => stepBy(1));
+  $('reset').addEventListener('click',() => {
+    stop();
+    if (persistent) player.choose('3d');
+    if (outer && selected !== null) selectNode(null);
+    show(0);
+  });
+  play.addEventListener('click',toggle);
+  speed.addEventListener('change',schedule);
+  progress.addEventListener('input',() => { stop(); show(Number(progress.value)); });
+  document.addEventListener('keydown',event => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.target.closest('input, textarea, select, button, a')) return;
+    if (event.code === 'Space') { event.preventDefault(); toggle(); }
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+      event.preventDefault();
+      stepBy(event.key === 'ArrowLeft' ? -1 : 1);
+    }
+  });
+  initialize();
+  window.addEventListener('segtree-theme',syncLinks);
+  if (embed && window.parent !== window) {
+    let lastHeight;
+    const notify = () => {
+      const height = document.documentElement.scrollHeight;
+      if (height === lastHeight) return;
+      lastHeight = height;
+      window.parent.postMessage({type:'segtree-viz-height',height},'*');
+    };
+    new ResizeObserver(notify).observe($('app'));
+    notify();
+  }
+})();
+
+</script>
+</body>
+</html>
