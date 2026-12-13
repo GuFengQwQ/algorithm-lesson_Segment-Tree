@@ -38,6 +38,9 @@ body[data-module] #app {
 body[data-module]:not([data-embed="true"]) #app {
   grid-template-columns: minmax(0,1fr) clamp(248px,22vw,300px);
 }
+body[data-module="01-build"][data-embed="false"] #app {
+  grid-template-rows: 44px minmax(0,1fr) 34px 46px;
+}
 .top {
   grid-column: 1 / -1;
   display: flex;
@@ -219,6 +222,9 @@ body[data-embed="true"] #app {
   grid-template-columns: minmax(0,1fr);
   grid-template-rows: minmax(0,1fr) 24px 32px 46px;
 }
+body[data-module="01-build"][data-embed="true"] #app {
+  grid-template-rows: minmax(0,1fr) 32px 46px;
+}
 .embed-bar {
   position: absolute;
   z-index: 3;
@@ -257,24 +263,13 @@ body[data-embed="true"] .stage { width: 97%; }
 .embed-bar .theme-toggle svg { width: 17px; height: 17px; }
 .portal {
   max-width: 944px;
-  padding: 16px 28px 18px;
+  padding: 12px 28px 18px;
   margin-inline: auto;
 }
-.gallery-header {
+.portal > #theme-control {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 16px;
-  margin-bottom: 14px;
-  border-bottom: 1px solid var(--surface);
-  padding-bottom: 7px;
-}
-.gallery-header h1 {
-  margin: 0;
-  font-size: clamp(28px,3vw,34px);
-  line-height: 1.15;
-  font-weight: 600;
-  letter-spacing: .045em;
+  justify-content: flex-end;
+  margin-bottom: 8px;
 }
 .gallery {
   display: grid;
@@ -326,11 +321,14 @@ body[data-embed="true"] .stage { width: 97%; }
     grid-template-columns: minmax(0,1fr);
     grid-template-rows: var(--top-height,44px) 22px minmax(min(210px,32dvh),1fr) 28px 40px minmax(130px,34%);
   }
+  body[data-module="01-build"][data-embed="false"] #app {
+    grid-template-rows: var(--top-height,44px) minmax(min(210px,32dvh),1fr) 28px 40px minmax(130px,34%);
+  }
   .top { padding-inline: 12px; }
   .actions { gap: 9px; }
   .legend { gap: 8px; }
   .console {
-    grid-area: 6 / 1;
+    grid-area: -2 / 1;
     gap: 8px;
     padding: 8px 12px;
     border-left: 0;
@@ -366,6 +364,4 @@ body[data-embed="true"] .stage { width: 97%; }
   .transport { gap: 4px; }
   .comparison { font-size: 10px; }
   .gallery { grid-template-columns: minmax(0,1fr); gap: 15px; }
-  .portal { padding-top: 24px; }
-  .gallery-header { margin-bottom: 16px; padding-bottom: 13px; }
 }

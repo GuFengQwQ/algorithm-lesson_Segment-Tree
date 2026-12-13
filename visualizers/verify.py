@@ -27,8 +27,8 @@ VISUALIZER_HOST = "segtree-viz.test"
 BLOG_HOST = "segtree-blog.test"
 THEMES = {"latte":"#eff1f5","frappe":"#303446"}
 TITLES = (
-    "线段树的建立与 pushup","线段树单点查询与修改","线段树区间查询与复杂度",
-    "线段树带区间修改","动态开点线段树","可持久化线段树","标记永久化线段树","树套树","李超线段树",
+    "线段树建树","单点查询/修改","区间查询",
+    "区间修改","动态开点","主席树（可持久化线段树）","标记永久化","树套树","李超线段树",
 )
 # Screenshot step, custom input, operations, expected final result.
 CASES = {
@@ -170,8 +170,18 @@ async def layout(page, embed=False, index=False):
     result = await page.evaluate("""({embed,index}) => {
       const outside = rect => !rect || rect.width < 1 || rect.height < 1 || rect.left < -1 ||
         rect.right > innerWidth + 1 || rect.top < -1 || (!index && rect.bottom > innerHeight + 1);
-      const selectors = index ? ['.gallery-header','.gallery'] :
-        ['.legend','.stage','canvas','.formula','.transport',embed ? '.embed-bar' : '.top'];
+      const hasLegend = !index && document.body.dataset.module !== '01-build';
+      const selectors = index ? ['#theme-toggle','.gallery'] :
+        ['.stage','canvas','.formula','.transport',embed ? '.embed-bar' : '.top'];
+      let galleryAligned = true;
+      if (index) {
+        const toggle = document.querySelector('#theme-toggle')?.getBoundingClientRect();
+        const grid = document.querySelector('.gallery')?.getBoundingClientRect();
+        galleryAligned = !!(toggle && grid && !document.querySelector('.gallery-header, h1') &&
+          Math.abs(toggle.right - grid.right) < 1 && toggle.top <= 16 &&
+          toggle.bottom <= grid.top && grid.top - toggle.bottom <= 12);
+      }
+      if (hasLegend) selectors.push('.legend');
       const legend = document.querySelector('.legend');
       const legendBox = legend?.getBoundingClientRect();
       const overlaps = (a,b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
@@ -179,9 +189,13 @@ async def layout(page, embed=False, index=False):
       const legendOverlaps = legendBox ? obstacles.filter(selector => [...document.querySelectorAll(selector)]
         .some(element => overlaps(legendBox,element.getBoundingClientRect()))) : [];
       const stage = document.querySelector('.stage')?.getBoundingClientRect();
-      const legendPlaced = index ? !legend : legendBox && stage &&
-        getComputedStyle(legend).visibility === 'visible' &&
-        (embed ? legendBox.top >= stage.bottom : legendBox.bottom <= stage.top);
+      const stageFillsLegendRow = index || (stage && (embed
+        ? Math.abs(stage.bottom + 32 - document.querySelector('.transport').getBoundingClientRect().top) < 1
+        : Math.abs(stage.top - document.querySelector('.top').getBoundingClientRect().bottom) < 1));
+      const legendPlaced = hasLegend
+        ? legendBox && stage && getComputedStyle(legend).visibility === 'visible' &&
+          (embed ? legendBox.top >= stage.bottom : legendBox.bottom <= stage.top)
+        : !legend && stageFillsLegendRow;
       const console = document.querySelector('#custom');
       const dock = console?.getBoundingClientRect();
       const shown = console && getComputedStyle(console).visibility === 'visible' && !outside(dock);
@@ -192,7 +206,7 @@ async def layout(page, embed=False, index=False):
         overflow:document.documentElement.scrollWidth > innerWidth ||
           (!index && document.documentElement.scrollHeight > innerHeight),
         outside:selectors.filter(s => outside(document.querySelector(s)?.getBoundingClientRect())),
-        docked,
+        docked,galleryAligned,
         legendPlaced,legendOverlaps,
         media:document.querySelectorAll('video,svg:not(#theme-toggle svg)').length,
         toggle:document.querySelectorAll('#theme-toggle svg').length,
@@ -202,7 +216,7 @@ async def layout(page, embed=False, index=False):
         base:getComputedStyle(document.body).backgroundColor,
       };
     }""", {"embed": embed, "index": index})
-    assert not result["overflow"] and not result["outside"] and result["docked"], result
+    assert not result["overflow"] and not result["outside"] and result["docked"] and result["galleryAligned"], result
     assert result["legendPlaced"] and not result["legendOverlaps"], result
     assert result["toggle"] == 1 and result["media"] == 0 and result["canvas"] == (0 if index else 1) and result["backing"], result
     return result["base"]
@@ -371,6 +385,10 @@ async def animation_trajectories(page, module):
         }
         if (id === '03-range-query') {
           const steps = trace(2), frames = bake(steps);
+          assert(frames.every(({marks,byId})=>byId.get('main/n1').x===480 &&
+            byId.get('ruler').x1===64 && byId.get('ruler').x2===896 &&
+            marks.every(({id})=>id==='ruler' || ['main/','ruler/','target/'].some(prefix=>id.startsWith(prefix)))),
+            'range-query tree is not centered or still has a visit panel');
           const to = steps.findIndex(step=>step.op && step.op!==steps[1].op);
           const a = frames[1].byId.get('main/n1').slice, b = frames[to].byId.get('main/n1').slice;
           const start = begin(frames,1,to);
@@ -415,10 +433,24 @@ async def animation_trajectories(page, module):
                  'previous version node size jumps');
           stats.checks.push('persistent pointer guide, 3D interpolation, and layer sizing');
         }
-        if (id === '07-permanent-tag' || id === '08-tree-of-trees' || id === '09-lichao') {
+        if (id === '07-permanent-tag') {
           const frames = bake(trace(0));
-          const select = id==='07-permanent-tag' ? mark=>mark.id.startsWith('interval/active') :
-            id==='08-tree-of-trees' ? mark=>mark.id.startsWith('matrix/f') : mark=>mark.id.startsWith('fn/');
+          assert(frames.every(({marks,byId})=>byId.get('main/n1').x===480 &&
+            marks.every(mark=>mark.id.startsWith('main/'))),'permanent-tag tree is not centered or still has an interval panel');
+          const a = frames[0].byId.get('main/n1'), b = frames[1].byId.get('main/n1');
+          assert(a.stroke!==b.stroke,'missing permanent-tag highlight fixture');
+          const start = begin(frames,0,1);
+          for (const t of samples) {
+            const node = drawAt(start,t).marks.get(b.id), color = node.stroke;
+            assert(node.x===b.x && node.y===b.y && node.r===b.r &&
+              Array.isArray(color) && color[0]===a.stroke && color[1]===b.stroke && near(color[2],t),
+              'permanent-tag highlight jumps at '+t);
+          }
+          stats.checks.push('permanent-tag node highlight interpolation');
+        }
+        if (id === '08-tree-of-trees' || id === '09-lichao') {
+          const frames = bake(trace(0));
+          const select = id==='08-tree-of-trees' ? mark=>mark.id.startsWith('matrix/f') : mark=>mark.id.startsWith('fn/');
           const to = frames.findIndex(frame=>frame.marks.some(select));
           const mark = frames[to].marks.find(select);
           const start = begin(frames,to-1,to);
@@ -447,8 +479,7 @@ async def animation_trajectories(page, module):
           } else {
             assert(points.every((p,i)=>near(p.alpha,(mark.alpha ?? 1)*samples[i])),'new marker flashes');
           }
-          stats.checks.push(id==='07-permanent-tag'?'permanent-tag interval fade':
-            id==='08-tree-of-trees'?'matrix highlight opacity':'Li Chao segment creation, role swap and interruption');
+          stats.checks.push(id==='08-tree-of-trees'?'matrix highlight opacity':'Li Chao segment creation, role swap and interruption');
         }
         return stats;
       } finally {

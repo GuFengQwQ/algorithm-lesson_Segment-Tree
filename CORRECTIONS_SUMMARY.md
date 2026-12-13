@@ -174,7 +174,7 @@ while (q--) {
 
 [线段树总览](visualizers/index.html)包含 9 个演示。点击预览卡片进入对应模块，可选择教学预设，也可在控制台编辑初始数据或操作。合法改动会立即应用，输入不合法时控制台会提示原因并保留上一次有效的演示。输出随播放更新，点击一行可跳回对应步骤。窄屏上控制台位于播放栏下方。用方向键、进度条或播放栏步进，空格播放或暂停。
 
-演示通过 HiDPI Canvas 绘制预计算的步骤和几何关键帧，常速过渡约 280 ms。普通线段树的四个演示使用与区间长度成比例的扁平矩形，节点沿底部下标尺对齐。查询或修改时，顶部标出目标区间，已访问节点只高亮与目标相交的部分。
+演示通过 HiDPI Canvas 绘制预计算的步骤和几何关键帧，常速过渡约 280 ms。普通线段树的四个演示使用与区间长度成比例的扁平矩形，节点沿底部下标尺对齐。查询或修改时，顶部标出目标区间，已访问节点只高亮与目标相交的部分。区间查询和标记永久化的树图居中，计算过程显示在图下方。
 
 主席树沿用 Slidev 的相机、透视网格、平面圆节点和版本标签，所有版本层均清晰呈现。第一个预设包含 36 步，逐步展示路径复制、叶子赋值、`pushup` 和版本差分查询。插入与查询均同步高亮 `rt1`、`rt2`，共享节点用 `rt1=rt2` 标记并直接返回零。可拖拽旋转、滚轮缩放、切换视角并比较版本。
 
@@ -183,13 +183,13 @@ while (q--) {
 所有页面均可通过 `file://` 直接打开。下方 9 条 Markdown 可贴到讲义对应小节，从截图跳到演示页面。
 
 ```markdown
-[![线段树的建立与 pushup](visualizers/screenshots/01-build.png)](visualizers/01-build.html)
-[![线段树单点查询与修改](visualizers/screenshots/02-point-ops.png)](visualizers/02-point-ops.html)
-[![线段树区间查询与复杂度](visualizers/screenshots/03-range-query.png)](visualizers/03-range-query.html)
-[![线段树带区间修改](visualizers/screenshots/04-lazy-range.png)](visualizers/04-lazy-range.html)
-[![动态开点线段树](visualizers/screenshots/05-dynamic-sparse.png)](visualizers/05-dynamic-sparse.html)
-[![可持久化线段树](visualizers/screenshots/06-persistent-3d.png)](visualizers/06-persistent-3d.html)
-[![标记永久化线段树](visualizers/screenshots/07-permanent-tag.png)](visualizers/07-permanent-tag.html)
+[![线段树建树](visualizers/screenshots/01-build.png)](visualizers/01-build.html)
+[![单点查询/修改](visualizers/screenshots/02-point-ops.png)](visualizers/02-point-ops.html)
+[![区间查询](visualizers/screenshots/03-range-query.png)](visualizers/03-range-query.html)
+[![区间修改](visualizers/screenshots/04-lazy-range.png)](visualizers/04-lazy-range.html)
+[![动态开点](visualizers/screenshots/05-dynamic-sparse.png)](visualizers/05-dynamic-sparse.html)
+[![主席树（可持久化线段树）](visualizers/screenshots/06-persistent-3d.png)](visualizers/06-persistent-3d.html)
+[![标记永久化](visualizers/screenshots/07-permanent-tag.png)](visualizers/07-permanent-tag.html)
 [![树套树](visualizers/screenshots/08-tree-of-trees.png)](visualizers/08-tree-of-trees.html)
 [![李超线段树](visualizers/screenshots/09-lichao.png)](visualizers/09-lichao.html)
 ```

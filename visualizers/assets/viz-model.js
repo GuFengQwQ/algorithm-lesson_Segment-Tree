@@ -8,25 +8,25 @@
   }
   const array = '初始数组';
   const domain = '值域上限 V';
-  lesson('01-build', '线段树的建立与 pushup', '沿 DFS 下潜分割区间，回溯时由 pushup 合并区间和。', array, '', [
+  lesson('01-build', '线段树建树', '沿 DFS 下潜分割区间，回溯时由 pushup 合并区间和。', array, '', [
     ['五个叶子', '1 2 3 4 5'], ['两个元素', '7 -3'], ['八叶满树', '2 7 1 8 2 8 1 8'],
   ]);
-  lesson('02-point-ops', '线段树单点查询与修改', '沿唯一分支抵达叶子，修改后逐层重算祖先。', array, 'Q pos / ADD pos x', [
+  lesson('02-point-ops', '单点查询/修改', '沿唯一分支抵达叶子，修改后逐层重算祖先。', array, 'Q pos / ADD pos x', [
     ['查询再更新', '1 2 3 4 5', 'Q 3\nADD 2 4\nQ 2'], ['最右叶与负增量', '4 0 -3 8', 'ADD 4 -10\nQ 4'], ['反复修改同一点', '6 5 4 3 2 1', 'ADD 1 3\nADD 1 -9\nQ 1'],
   ]);
-  lesson('03-range-query', '线段树区间查询与复杂度', '追踪完全覆盖、部分相交与剪枝，数一数每层访问了几个节点。', array, 'Q L R', [
+  lesson('03-range-query', '区间查询', '追踪完全覆盖、部分相交与剪枝，数一数每层访问了几个节点。', array, 'Q L R', [
     ['跨过分界线', '1 2 3 4 5 6 7 8', 'Q 2 7'], ['根节点直接命中', '2 7 1 8 2', 'Q 1 5\nQ 3 3'], ['两侧继续分解', '1 1 2 3 5 8 13 21 34 55', 'Q 2 9\nQ 4 8'],
   ]);
-  lesson('04-lazy-range', '线段树带区间修改', '完整区间先记账，需要读写子区间时再 pushdown。', array, 'RANGE L R x / Q L R / ADD pos x', [
+  lesson('04-lazy-range', '区间修改', '完整区间先记账，需要读写子区间时再 pushdown。', array, 'RANGE L R x / Q L R / ADD pos x', [
     ['先挂起再下传', '1 2 3 4 5 6 7 8', 'RANGE 1 8 3\nQ 2 5'], ['抵消两次增量', '4 1 7 2', 'RANGE 1 4 5\nRANGE 1 4 -5\nQ 2 3'], ['单点触发下传', '0 0 0 0 0 0', 'RANGE 1 3 4\nADD 2 -2\nQ 1 3'],
   ]);
-  lesson('05-dynamic-sparse', '动态开点线段树', '只在修改路径上分配节点，查询空指针直接返回 0。', domain, 'ADD pos x / Q L R', [
+  lesson('05-dynamic-sparse', '动态开点', '只在修改路径上分配节点，查询空指针直接返回 0。', domain, 'ADD pos x / Q L R', [
     ['两条分支与空指针', '16', 'ADD 3 5\nADD 13 7\nQ 5 15'], ['只查询空树', '64', 'Q 11 20\nADD 64 2\nQ 63 63'], ['十亿值域', '1000000000', 'ADD 999999999 6\nADD 1000000000 -2\nQ 999999999 1000000000'],
   ]);
-  lesson('06-persistent-3d', '可持久化线段树', '每个版本复制一条新链，跨层虚线指向复用的旧节点。', domain, 'ADD pos x / Q l r L R', [
+  lesson('06-persistent-3d', '主席树（可持久化线段树）', '每个版本复制一条新链，跨层虚线指向复用的旧节点。', domain, 'ADD pos x / Q l r L R', [
     ['四次插入', '4', 'ADD 2 3\nADD 4 5\nADD 1 2\nADD 2 4\nQ 2 4 1 2'], ['八点与左右复用', '8', 'ADD 7 3\nADD 2 5\nADD 8 2\nQ 1 3 5 8'], ['同一叶的历史', '4', 'ADD 2 7\nADD 2 -3\nADD 2 2\nQ 2 3 2 2'],
   ]);
-  lesson('07-permanent-tag', '标记永久化线段树', '标记保留在原节点，用查询路径或交集长度计算贡献。', '模式与长度', 'RANGE L R x / QPOS pos / Q L R', [
+  lesson('07-permanent-tag', '标记永久化', '标记保留在原节点，用查询路径或交集长度计算贡献。', '模式与长度', 'RANGE L R x / QPOS pos / Q L R', [
     ['基础 · 路径累加', 'basic 4', 'RANGE 1 4 3\nRANGE 1 2 2\nQPOS 2'], ['满血 · 区间交集', 'full 8', 'RANGE 2 7 4\nRANGE 1 8 3\nQ 3 6'], ['满血 · 单点退化', 'full 4', 'RANGE 2 4 5\nRANGE 3 3 -2\nQPOS 3\nQ 2 4'],
   ]);
   lesson('08-tree-of-trees', '树套树', '在外层分解行区间，用内层 val 树与 tag 树处理列区间。', '网格尺寸', 'RECT x1 x2 y1 y2 x / QRECT x1 x2 y1 y2', [

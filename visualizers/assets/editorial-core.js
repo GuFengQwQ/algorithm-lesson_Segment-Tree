@@ -29,7 +29,6 @@
       <div id="quick" class="quick" aria-label="追加操作"></div></div>` : '';
   const canvasId = persistent ? 'persistent' : 'diagram';
   const legendItems = {
-    '01-build': [['blue','二分'],['green','赋值 / pushup']],
     '02-point-ops': [['blue','查询'],['green','修改 / 命中']],
     '03-range-query': [['blue','查询'],['green','命中返回']],
     '04-lazy-range': [['blue','查询'],['green','修改 / 命中'],['amber','懒标记'],['peach','pushdown']],
@@ -40,9 +39,9 @@
     '08-tree-of-trees': [['blue','查询'],['green','命中返回'],['amber','懒标记']],
     '09-lichao': [['blue','线段 g'],['peach','线段 f'],['green','当前胜者']],
   };
-  const legend = `<div class="legend" role="group" aria-label="图例">${legendItems[id].map(([color,label,kind='dot']) =>
+  const legend = legendItems[id] ? `<div class="legend" role="group" aria-label="图例">${legendItems[id].map(([color,label,kind='dot']) =>
     `<span class="legend-item"><span class="legend-swatch" data-kind="${kind}" style="--swatch: var(--${color})" aria-hidden="true"></span>${label}</span>`
-  ).join('')}</div>`;
+  ).join('')}</div>` : '';
 
   $('app').innerHTML = `
     ${embed ? `<header class="embed-bar"><h1>${details.title}</h1>

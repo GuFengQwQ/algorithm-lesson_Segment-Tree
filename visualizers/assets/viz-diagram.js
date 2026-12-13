@@ -15,8 +15,8 @@
     const tones = {blue:C.blue,green:C.green,amber:C.amber,red:C.red,teal:C.teal,muted:C.edge};
 
     function intervals() {
-      const query = id === '03-range-query', lazy = id === '04-lazy-range';
-      const x = query ? 46 : 64, w = query ? 556 : 832, y = 104, h = 296;
+      const lazy = id === '04-lazy-range';
+      const x = 64, w = 832, y = 104, h = 296;
       const depth = Math.max(1,Math.ceil(Math.log2(step.domain)));
       const pitch = h/depth, barH = clamp(pitch*.44,30,42);
       const unitW = w/step.domain, gap = clamp(unitW*.14,5,10);
@@ -73,20 +73,6 @@
           {dash:stale,flow:transfer ? 1 : 0,reverse:up,create:true,underNodes:true,barLink:[`main/n${parentHeap}`,`main/n${node.h}`]});
       }
       for (const [heap,bar] of bars) put('bar',`main/n${heap}`,bar);
-
-      if (query) {
-        line('split',626,64,626,baselineY,C.surface);
-        text('d',676,y-27,'d',13,C.muted);
-        text('visits',849,y-27,'visits',13,C.muted);
-        for (let i=0;i<=depth;i++) {
-          const cy = y+i*pitch, count = step.visits?.[i] ?? 0;
-          text(`depth/${i}`,676,cy,i,14,C.muted);
-          for (let j=0;j<4;j++) dot(`visit/${i}/${j}`,722+j*27,cy,3.5,j<count ? C.blue : C.edge);
-          text(`count/${i}`,849,cy,`${count}/4`,13,C.muted);
-        }
-        if (step.terms?.length) put('text','terms',{x:662,y:baselineY+13,value:`Σ  ${step.terms.map(short).join(' + ')}`,
-          size:14,fill:C.green,align:'left',max:256});
-      }
     }
 
     function tree(name,nodes,config) {
@@ -128,7 +114,7 @@
         const lazyNote = node.tag && kind !== 'outer' && name !== 'tag' && step.mode !== 'basic';
         const note = lazyNote ? `lazy=${short(node.tag)}` : id === '01-build' ? `id=${node.h}` : '';
         put('sphere',`${name}/n${node.h}`,{...pos,r:radius,stroke:fill,value:short(value),label:!sparse || radius >= 10 ? range : '',
-          note,noteWidth:lazyNote ? w/step.domain-8 : null,focus:focused,accent:fill !== C.quiet && fill !== C.edge,
+          labelGap:config.labelGap,note,noteWidth:lazyNote ? w/step.domain-8 : null,focus:focused,accent:fill !== C.quiet && fill !== C.edge,
           pulse:focused && (up || active[node.h] === 'green'),hit:kind === 'outer' ? node.h : null});
       }
     }
@@ -225,23 +211,8 @@
       for (const [name,fn,fill,x] of [['g',step.g,C.blue,558],['f',step.f,C.peach,740]]) {
         if (fn) text(`equation/${name}`,x,58,`${name}(x) = ${short(fn.k)}x ${fn.b < 0 ? '−' : '+'} ${short(Math.abs(fn.b))}`,12,fill,'left');
       }
-    } else {
-      if (id === '07-permanent-tag') {
-        tree('main',step.nodes,{x:65,y:104,w:529,h:294,kind:'tag'});
-        line('split',620,74,620,425,C.surface);
-        const node = step.nodes.find(n => n.h === step.focus);
-        const rows = [[node && [node.l,node.r],C.blue,'[L,R]'],[step.range,C.amber,'[ql,qr]'],[step.overlap,C.green,'∩']];
-        rows.forEach(([range,tint,label],i) => {
-          const y = 130+i*98,w = 228/step.domain;
-          text(`interval/${i}`,662,y-25,label,14,C.muted,'left');
-          line(`interval/base${i}`,662,y+12,890,y+12,C.edge);
-          for (let p=1;p<=step.domain;p++) {
-            const active = range && range[0]<=p && p<=range[1], cx = 662+(p-.5)*w;
-            if (active) line(`interval/active${i}/${p}`,cx-w*.5,y+12,cx+w*.5,y+12,tint,2);
-            text(`interval/${i}/${p}`,cx,y,p,13,active ? tint : C.muted);
-          }
-        });
-      }
+    } else if (id === '07-permanent-tag') {
+      tree('main',step.nodes,{x:64,y:104,w:832,h:296,kind:'tag',labelGap:10});
     }
     return frame(marks);
   }

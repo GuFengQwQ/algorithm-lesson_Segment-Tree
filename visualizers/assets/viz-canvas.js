@@ -24,7 +24,7 @@
     ctx.beginPath(); ctx.arc(x,y,r,0,arc);
     ctx.strokeStyle = tint; ctx.lineWidth = width; ctx.stroke();
   }
-  function flatNode(ctx,{x,y,r,stroke,value,label,note,noteWidth,noteTone = colors.amber,focus,accent,scale = 1}) {
+  function flatNode(ctx,{x,y,r,stroke,value,label,labelGap = 7,note,noteWidth,noteTone = colors.amber,focus,accent,scale = 1}) {
     const C = VizThemes.colors;
     const active = focus || accent;
     const outline = active ? pigment(stroke) : tone(C.muted,C.ink,VizThemes.dark ? .65 : .35);
@@ -35,7 +35,7 @@
     ring(ctx,x,y,r,outline,active ? 2.1 : 1.9);
     if (focus) ring(ctx,x,y,r+3.5,outline,1.2);
     glyph(ctx,x,y,short(value),Math.max(5,Math.min(17,r*.86)),C.ink,'center',Math.max(3,r*1.7),600);
-    if (label && scale > .55) glyph(ctx,x,y-r-7,label,Math.max(6,Math.min(11,r*.69)),colors.muted);
+    if (label && scale > .55) glyph(ctx,x,y-r-labelGap,label,Math.max(6,Math.min(11,r*.69)),colors.muted);
     if (note && scale > .65) {
       const size = clamp(r*.65,6,10);
       if (noteWidth) glyph(ctx,x,y+r+(focus ? 9 : 6.5),note,size,noteTone,'center',noteWidth);
